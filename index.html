@@ -160,9 +160,9 @@ const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 /* ========== 調整値 ========== */
 const LEVELS={
   easy:{label:'簡単',name:'ミナト',desc:'球がゆっくり。まずはここから',hair:'Hair_B',hairC:'#6b3a1f',shirt:'#f2b632',trim:'#ffffff',shorts:'#7a2d1c',skin:'#e8b592',
-    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.03,block:.62,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,wait:.65,assist:.6,assistR:.35},
+    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.03,block:.62,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,smashSec:1.03,wait:.65,assist:.6,assistR:.35},
   normal:{label:'普通',name:'レン',desc:'よけるし、体も狙ってくる',hair:'Hair_A',hairC:'#d9a441',shirt:'#e8552f',trim:'#2a1710',shorts:'#2a1710',skin:'#d99f78',
-    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.03,block:.74,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,wait:.5,assist:.4,assistR:.25},
+    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.03,block:.74,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,smashSec:.88,wait:.5,assist:.4,assistR:.25},
   hard:{label:'難しい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,feint:true,smashSec:.72,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
     before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
     time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.03,block:.84,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,wait:.43,assist:0,assistR:0}
