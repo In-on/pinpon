@@ -44,6 +44,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #base{position:absolute;width:124px;height:124px;margin:-62px;border-radius:50%;border:3px solid #fff8;background:#24101a55}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--ink);opacity:.85}
 #swipe{position:absolute;right:26px;bottom:34px;width:150px;text-align:center;font-size:14px;line-height:1.35;text-shadow:0 1px 4px #000;transition:opacity .4s}
+#hud.cut #base,#hud.cut #swipe{opacity:0}
 #swipe svg{width:60px;display:block;margin:0 auto 4px}
 #trail{position:absolute;inset:0;width:100%;height:100%}
 
@@ -137,7 +138,8 @@ const LEVELS={
     time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.16,block:.22,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:.5,slack:.10,win:.46,assist:.6,assistR:.35},
   normal:{label:'普通',name:'レン',desc:'よけるし、体も狙ってくる',hair:'Hair_A',hairC:'#d9a441',shirt:'#e8552f',trim:'#2a1710',shorts:'#2a1710',skin:'#d99f78',
     time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.28,block:.34,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:.5,slack:.26,win:.36,assist:.4,assistR:.25},
-  hard:{label:'難しい',name:'ゲンサイ師範',desc:'達人。狙いは正確、動きも速い',hair:'Hair_C',hairC:'#d8d4cf',shirt:'#3a2350',trim:'#e0c27a',shorts:'#191022',skin:'#c98f68',
+  hard:{label:'難しい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
+    before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
     time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.36,block:.44,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:.5,slack:.42,win:.30,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
@@ -182,6 +184,8 @@ function unwrap(root,fn){root.traverse(o=>{if(!o.isMesh)return;const p=o.geometr
 const PARENT={hips:null,spine:'hips',chest:'spine',neck:'chest',head:'neck'};
 for(const s of'RL')Object.assign(PARENT,{['upperArm_'+s]:'chest',['foreArm_'+s]:'upperArm_'+s,['hand_'+s]:'foreArm_'+s,['thigh_'+s]:'hips',['shin_'+s]:'thigh_'+s,['foot_'+s]:'shin_'+s});
 const UP=new V3(0,1,0), qa=new Q4(), qb=new Q4(), va=new V3(), vb=new V3(), eul=new THREE.Euler(0,0,0,'YXZ');
+let stripeT;function stripeTex(){ // 審判の白黒の縦じま
+  if(!stripeT){stripeT=canvasTex(64,8,g=>{g.fillStyle='#f4f4f2';g.fillRect(0,0,64,8);g.fillStyle='#121214';g.fillRect(0,0,30,8)});stripeT.wrapS=stripeT.wrapT=THREE.RepeatWrapping;stripeT.repeat.set(.7,.7)}return stripeT}
 class Fighter{
   constructor(src,racket,look,facing){
     this.root=new THREE.Group(); this.model=cloneSkinned(src); this.root.add(this.model); this.root.updateMatrixWorld(true);
@@ -196,9 +200,11 @@ class Fighter{
     this.model.traverse(o=>{
       if(/^Hair_/.test(o.name))o.visible=o.name===look.hair; if(o.name==='Headband')o.visible=!!look.band;
       if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const k=o.material.name;
-        if(!made[k]){made[k]=o.material.clone();if(col[k])made[k].color.set(col[k]);made[k].emissive.set('#000');surface(made[k]);this.mats.push(made[k])}o.material=made[k];this.full.push(o)}});
+        if(!made[k]){made[k]=o.material.clone();if(col[k])made[k].color.set(col[k]);made[k].emissive.set('#000');surface(made[k]);if(k==='Shirt'&&look.stripes){made[k].map=stripeTex();made[k].needsUpdate=true}this.mats.push(made[k])}o.material=made[k];this.full.push(o)}});
     this.racket=racket.clone(); this.racket.traverse(o=>{if(o.isMesh)o.castShadow=true}); this.root.add(this.racket);
     this.aura=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),new THREE.MeshBasicMaterial({color:'#ff3a20',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); this.root.add(this.aura);
+    if(look.stripes){const w=new THREE.Mesh(new THREE.SphereGeometry(.022,14,10),new THREE.MeshStandardMaterial({color:'#e8c23a',metalness:.8,roughness:.3}));w.scale.set(1,.8,1.3);this.root.add(w);w.position.copy(this.cp.chest).add(new V3(0,.02,.17));this.root.updateMatrixWorld(true);this.bones.chest.attach(w)}
+    this.turn=0;this.air=0;this.tilt=0;this.push=0;this.baseY=facing>0?0:Math.PI;
     this.facing=facing; this.root.rotation.y=facing>0?0:Math.PI; // +1: 手前(+Z)を向く
     this.x=0;this.z=0;this.vx=0;this.vz=0;this.phase=0;this.t=rnd(9);this.B=new V3(-.3,1,.42);this.h=new V3(-.35,.75,.5).normalize();this.L=new V3(.32,1,.3);
     this.yaw=0;this.pitch=.2;this.hurt=0;this.flash=0;this.mode='play';this.sw=null;this.look=new V3(0,1,3);this.hold=0;this.charge=0;this.drop=.1;this.hy=0;this.hp=0;
@@ -212,7 +218,7 @@ class Fighter{
       if(!keep.length)continue;const ng=g.clone();ng.setIndex(keep);const m=new THREE.SkinnedMesh(ng,o.material);m.bind(o.skeleton,o.bindMatrix);m.frustumCulled=false;m.receiveShadow=true;o.parent.add(m);this.arm.push(m)}
     for(const o of this.full){if(on){o.userData.m=o.material;o.material=GHOST}else if(o.userData.m)o.material=o.userData.m}
     for(const m of this.arm)m.visible=on}
-  local(p,out=new V3()){return out.set((p.x-this.x)*this.facing,p.y,(p.z-this.z)*this.facing)}
+  local(p,out=new V3()){const a=this.baseY+this.turn,c=Math.cos(a),n=Math.sin(a),x=p.x-this.x,z=p.z-this.z;return out.set(x*c-z*n,p.y,x*n+z*c)}
   wind(fore=true,smash=false){this.sw={s:'wind',t:0,fore,smash}}
   strike(p,smash){const l=p?this.local(p):new V3(this.sw?.fore===false?.25:-.4,1.1,.5);const fore=l.x<.04;if(p)this.B.copy(l);this.sw={s:'go',t:0,fore,smash,at:l}}
   reset(){this.mode='play';this.sw=null;this.hurt=0;this.flash=0;this.charge=0}
@@ -225,8 +231,8 @@ class Fighter{
     const u=d.clone().multiplyScalar(c).addScaledVector(side,s),mid=o.clone().addScaledVector(u,l1),end=o.clone().addScaledVector(d,L);
     this.aim(a,u,base);const w=end.clone().sub(mid).normalize();this.aim(b,w,base);return{end,w}}
   update(dt){
-    this.t+=dt;const f=this.facing,lvx=this.vx*f,lvz=this.vz*f,sp=Math.hypot(lvx,lvz);
-    this.root.position.set(this.x,0,this.z);
+    this.t+=dt;const a=this.baseY+this.turn,ca=Math.cos(a),sa=Math.sin(a),lvx=this.vx*ca-this.vz*sa,lvz=this.vx*sa+this.vz*ca,sp=Math.hypot(lvx,lvz);
+    this.root.position.set(this.x,this.air,this.z);this.root.rotation.set(0,a,this.tilt);
     // ラケットの行き先
     const B=this.fpOn?new V3(W<H?-.22:-.27,W<H?1.12:1.17,.60):new V3(-.30,1.03,.44),h=this.fpOn?new V3(.22,.86,.34):new V3(-.40,.72,.42);let yaw=-.10,pitch=.24,k=13,lean=0;
     const sw=this.sw;
@@ -239,6 +245,7 @@ class Fighter{
         lean=sw.smash?.18:.06}}
     if(this.mode==='win'){const j=Math.abs(Math.sin(this.t*6));B.set(-.36,1.95+j*.06,.12);h.set(-.1,1,0);yaw=Math.sin(this.t*3)*.2;pitch=-.12;this.hy=j*.10}
     else if(this.mode==='lose'){B.set(-.30,.42,.36);h.set(-.4,-.3,.8);pitch=.75;yaw=0;k=5;this.hy=0}else this.hy=0;
+    if(this.push>0){this.push-=dt;B.set(-.17,1.28,.60);h.set(-.2,1,.1);k=32;pitch=.38}else if(this.mode==='down'){B.set(-.58,1.45,.05);h.set(-.6,.8,0);pitch=-.15;k=14}
     this.B.lerp(B,1-Math.exp(-k*dt));this.h.lerp(h.normalize(),1-Math.exp(-k*dt));
     this.yaw=damp(this.yaw,yaw,16,dt);this.pitch=damp(this.pitch,pitch+lean,10,dt);
     this.hurt=Math.max(0,this.hurt-dt*1.7);const hu=Math.sin(Math.min(1,this.hurt)*Math.PI*.5);
@@ -261,7 +268,7 @@ class Fighter{
     this.racket.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx,hd,n));
     this.aura.position.copy(this.racket.position).addScaledVector(hd,.165);this.aura.material.opacity=damp(this.aura.material.opacity,this.charge,14,dt);
     // 左腕
-    const Lt=this.mode==='win'?new V3(.38,1.85,.1):lose?new V3(.28,.45,.34):this.hold?new V3(.10,1.0,.40):new V3(.36+this.yaw*.15,1.04-this.yaw*.1,.34-this.yaw*.3);
+    const Lt=this.push>0?new V3(.17,1.28,.60):this.mode==='down'?new V3(.58,1.45,.05):this.mode==='win'?new V3(.38,1.85,.1):lose?new V3(.28,.45,.34):this.hold?new V3(.10,1.0,.40):new V3(.36+this.yaw*.15,1.04-this.yaw*.1,.34-this.yaw*.3);
     this.L.lerp(Lt,1-Math.exp(-11*dt));r=this.ik('upperArm_L','foreArm_L',this.L,new V3(.6,-.8,-.3),dc);this.aim('hand_L',r.w,dc);
     // 足
     this.phase+=dt*(sp>.15?5+sp*3.4:0);const amp=Math.min(1,sp/1.6);
@@ -300,10 +307,25 @@ const mkSide=(f,s)=>({f,s,hp:100,ai:null,bot:null,plan:null});
 const other=s=>s===me?foe:me;
 function swapFoe(L){if(foe){scene.remove(foe.f.root)}const f=new Fighter(G0.player,G0.racket,L,1);scene.add(f.root);foe=mkSide(f,-1)}
 function begin(key){
+  if(intro){scene.remove(intro.v.root);intro=null;$('hud').classList.remove('cut')}
   demo=!key;level=LEVELS[key||'normal'];if(key)lastLevel=key;swapFoe(level);foe.ai=level;me.ai=demo?LEVELS.normal:null;me.hp=foe.hp=100;me.f.reset();me.plan=null;
   stats={best:0,hits:0};for(const s of[me,foe]){s.f.x=0;s.f.z=s.s*2.15;s.f.vx=s.f.vz=0}
   server=demo?foe:me;$('menu').hidden=!demo;$('hud').hidden=demo;$('over').hidden=$('pause').hidden=true;paused=false;
-  $('barF').querySelector('.n').textContent=level.name;bars();toServe();if(!demo)call('試合開始',`対 ${level.name}`)}
+  $('barF').querySelector('.n').textContent=level.name;bars();toServe();if(!demo){if(level.before)startIntro();call('試合開始',`対 ${level.menu||level.name}`)}}
+/* --- むずかしい: 審判の乱入 --- */
+let intro=null,zoom=0;
+function startIntro(){const v=new Fighter(G0.player,G0.racket,level.before,1);v.x=0;v.z=-2.15;scene.add(v.root);intro={t:0,v,vy:0,n:0};
+  const r=foe.f;r.x=6;r.z=-2.15;r.turn=-Math.PI/2;phase='intro';$('hud').classList.add('cut');note('');$('barF').querySelector('.n').textContent=level.menu;$('rally').textContent='画面をタップでとばす'}
+function endIntro(){const v=intro.v,r=foe.f;if(intro.n<2)$('barF').querySelector('.n').textContent=level.name;v.mode='down';v.x=-2.75;v.air=.17;v.tilt=1.5;v.vx=0;v.update(.5);r.x=0;r.z=-2.15;r.vx=r.vz=r.turn=r.push=0;$('hud').classList.remove('cut');$('rally').textContent='';toServe();timer=.9}
+function playIntro(dt){const I=intro,v=I.v,r=foe.f,go=(n,at)=>I.n===n&&I.t>=at&&(I.n++,true);I.t+=dt;
+  if(go(0,1.5)){snd.whistle();call('ピピーッ！','審判「その試合、待った！」')}
+  if(I.n===1){r.vx=I.t>1.7?-6:0;r.x+=r.vx*dt;if(r.x<1.0)r.push=.35;
+    if(r.x<=.58){r.x=.58;r.vx=0;I.n=2;I.hit=I.t;v.mode='down';v.hurt=1;v.flash=.6;v.vx=-4.6;I.vy=2.6;slow=.3;shake=.8;snd.thump();sparks(new V3(.2,1.25,-2.1),26,'#ffd9c2',3.4);call('ドーン！','審判がふつうの人を突き飛ばした');try{navigator.vibrate?.([50,30,60])}catch{}}}
+  if(I.n>=2){v.x+=v.vx*dt;I.vy-=G*dt;v.air+=I.vy*dt;v.tilt=Math.min(1.5,v.tilt+dt*3.4);const low=.17*v.tilt/1.5;if(v.air<low){if(!I.land&&I.vy<-1){I.land=1;snd.floor();snd.thump()}v.air=low;I.vy=0;v.vx=damp(v.vx,0,6,dt)}
+    const u=I.t-I.hit;if(u>1.2){r.turn=damp(r.turn,0,7,dt);r.vx=clamp(-r.x*5,-1.6,1.6);r.x+=r.vx*dt}
+    if(go(2,I.hit+1.8)){$('barF').querySelector('.n').textContent=level.name;call('審判 乱入！','ここからは審判が相手だ');snd.whistle();r.charge=1}
+    if(u>3.4)return endIntro()}
+  v.look.copy(I.n?r.root.position:me.f.root.position).setY(1.5);v.update(dt)}
 function toServe(){phase='serve';timer=demo?.8:1.15;rally=0;ball.held=true;ball.live=false;ball.last=null;ball.leg=0;ball.n=0;for(const s of[me,foe]){s.plan=null;s.f.charge=0;if(s.f.mode!=='play')s.f.reset()}warn(false);$('rally').textContent='';
   early=null;note(!demo&&server===me?'画面をタップしてサーブ':'')}
 function launch(side){ball.last=side;ball.n=0;ball.live=true;ball.held=false;const o=other(side);side.plan=null;side.f.charge=0;if(o.ai)think(o)}
@@ -347,6 +369,7 @@ function aiHit(a){const p=a.plan,f=a.f;if(!p||p.done||ball.last===a||a.s*ball.p.
 let swing=null,cool=0,early=null;
 function doSwing(dx,dy,speed,tap=false){ // speed: 画面の短辺を1とした毎秒の速さ
   if(demo||paused||cool>0)return;const len=Math.hypot(dx,dy)||1,d={x:dx/len,y:dy/len};
+  if(phase==='intro'){if(intro.t>.7)endIntro();return}
   if(phase==='serve'){if(server!==me)return;if(timer<.6)serve(me,d.y<-.25?aimX(d,-.9,TABLE.y,.66):0,clamp(speed/4,0,1));else early=[dx,dy,speed];return}
   if(phase!=='rally')return;
   const kind=tap?'tap':d.y>.45?'cut':'smash';swing={d,speed,kind,t:level.win};cool=.36;
@@ -400,14 +423,14 @@ function finish(){phase='done';const w=foe.hp<=0;$('ovT').textContent=w?'勝利�
   if(w)try{const k='hitoate-wins',o=JSON.parse(localStorage[k]||'{}');o[lastLevel]=(o[lastLevel]||0)+1;localStorage[k]=JSON.stringify(o)}catch{}}
 function menuButtons(){let o={};try{o=JSON.parse(localStorage['hitoate-wins']||'{}')}catch{}
   $('lv').replaceChildren(...Object.entries(LEVELS).map(([k,L],i)=>{const b=document.createElement('button');b.id='lv-'+k;b.style.cssText=['--b:#f2b632;--t:#24101a','--b:#e8552f;--t:#1b0a08','--b:#5d3a86;--t:#fff'][i];
-    const s=document.createElement('strong'),t=document.createElement('span');s.textContent=L.label;t.textContent=`対 ${L.name}${o[k]?`（${Number(o[k])}勝）`:''} ${L.desc}`;b.append(s,t);b.onclick=b.onpointerup=()=>{if(!demo)return;snd.on();try{begin(k)}catch(e){console.error(e);$('loadT').hidden=false;$('loadT').textContent='開始できませんでした: '+e.message;begin(null)}};return b}))}
+    const s=document.createElement('strong'),t=document.createElement('span');s.textContent=L.label;t.textContent=`対 ${L.menu||L.name}${o[k]?`（${Number(o[k])}勝）`:''} ${L.desc}`;b.append(s,t);b.onclick=b.onpointerup=()=>{if(!demo)return;snd.on();try{begin(k)}catch(e){console.error(e);$('loadT').hidden=false;$('loadT').textContent='開始できませんでした: '+e.message;begin(null)}};return b}))}
 
 /* ========== 音（その場で合成） ========== */
 const snd=(()=>{let c,nz,out;const on=()=>{try{if(!c){c=new(window.AudioContext||webkitAudioContext)();out=c.createDynamicsCompressor();out.connect(c.destination);nz=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}c.resume()}catch{}};
   const tone=(f,g,d,f2=f,type='sine')=>{if(!c||demo)return;const t=c.currentTime,o=c.createOscillator(),a=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d)};
   const noise=(f,g,d,q=1,f2=f,att=.002)=>{if(!c||demo)return;const t=c.currentTime,s=c.createBufferSource(),b=c.createBiquadFilter(),a=c.createGain();s.buffer=nz;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0008,t);a.gain.exponentialRampToValueAtTime(g,t+att);a.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(b).connect(a).connect(out);s.start(t,Math.random());s.stop(t+d)};
   return{on,hit:p=>{tone(820+p*260,.35+p*.3,.07,600);noise(2400,.2+p*.5,.05,.8);if(p>.9)tone(170,.5,.14,70)},table:()=>{tone(1250,.35,.05,1050);noise(3400,.14,.03)},floor:()=>tone(520,.16,.06,400),net:()=>noise(700,.35,.12,.7),swing:()=>noise(500,.22,.16,1.2,1700,.05),
-    thump:()=>{tone(190,.9,.22,55);noise(900,.7,.10,.6)},alarm:()=>{tone(880,.16,.09,880,'square');setTimeout(()=>tone(1170,.16,.12,1170,'square'),95)}}})();
+    whistle:()=>{for(const d of[0,.17])setTimeout(()=>{for(let i=0;i<(d?9:3);i++)setTimeout(()=>tone(i%2?2850:3080,.13,.05,2950,'square'),i*36)},d*1000)},thump:()=>{tone(190,.9,.22,55);noise(900,.7,.10,.6)},alarm:()=>{tone(880,.16,.09,880,'square');setTimeout(()=>tone(1170,.16,.12,1170,'square'),95)}}})();
 
 /* ========== 効果 ========== */
 const trailN=16,trail=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.4,depthWrite:false}),trailN),trailP=Array.from({length:trailN},()=>new V3(0,-9,0));trail.frustumCulled=false;
@@ -503,23 +526,23 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0});document.addEventLi
 /* ========== 毎コマの処理 ========== */
 function update(dt){
   if(slow>0){slow-=dt;dt*=.28}const gd=dt*level.time;cool-=dt;if(noteT>0&&(noteT-=dt)<=0)note('');
-  if(me.ai)aiMove(me,gd);else{let x=stick.x+(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),y=stick.y+(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}if(me.f.mode!=='play'||phase==='done')x=y=0;drive(me.f,x,y,3.5,dt)}
-  aiMove(foe,gd);
+  if(me.ai)aiMove(me,gd);else{let x=stick.x+(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),y=stick.y+(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}if(me.f.mode!=='play'||phase==='done'||phase==='intro')x=y=0;drive(me.f,x,y,3.5,dt)}
+  if(phase==='intro'){ball.p.set(me.f.x-.04,1.24+Math.sin(me.f.t*3)*.01,me.f.z-.62);playIntro(dt)}else aiMove(foe,gd);
   if(phase==='serve'){timer-=dt;const s=server;s.ai?ball.p.set(s.f.x-s.s*.10,1.07+Math.sin(s.f.t*3)*.01,s.f.z-s.s*.43):ball.p.set(s.f.x-.04,1.24+Math.sin(s.f.t*3)*.01,s.f.z-.62);ball.v.set(0,0,0);ball.spin='drive';if(timer<0&&s.ai)serve(s,spread()*.5,rnd(.2,.7));else if(!s.ai&&early&&timer<.6){const e=early;early=null;doSwing(...e)}else if(!s.ai&&timer<-5)serve(s,0,.3)}
   else if(phase==='point'){if((timer-=dt)<0)toServe()}else if(phase==='over'){if((timer-=dt)<0)finish()}
   const n=Math.max(1,Math.ceil(gd/.0042));for(let i=0;i<n;i++)physics(gd/n);
   if(swing&&(swing.t-=dt)<0){const far=swing.far;swing=null;me.f.strike(null);if(phase==='rally')flashNote(far?`遠い！ もっと${far>0?'右':'左'}へ`:'空振り')}
-  for(const s of[me,foe]){s.f.look.copy(ball.p);s.f.hold=phase==='serve'&&server===s;s.f.update(dt)}
+  for(const s of[me,foe]){s.f.look.copy(phase==='intro'&&s===foe?(intro.n<3?intro.v.root:me.f.root).position:ball.p);if(phase==='intro'&&s===foe)s.f.look.y=1.4;s.f.hold=(phase==='serve'||phase==='intro')&&server===s;s.f.update(dt)}
 }
 let jolt=0;const cp=new V3(0,3,6),cl=new V3(0,1,0);let menuA=0;
 function view(dt){const port=W<H;
-  const ended=phase==='done'||(phase==='over'&&timer<1);me.f.firstPerson(!demo&&!ended);aos.forEach((m,i)=>{const f=i?foe.f:me.f;m.position.x=f.x;m.position.z=f.z});fov(demo?(port?58:42):ended?(port?56:42):port?76:64);
+  const ended=phase==='done'||(phase==='over'&&timer<1);me.f.firstPerson(!demo&&!ended);aos.forEach((m,i)=>{const f=i?foe.f:me.f;m.position.x=f.x;m.position.z=f.z});const cut=phase==='intro';zoom=demo||ended?0:damp(zoom,cut&&intro.t>1.2?1:0,cut?5:7,dt);fov(demo?(port?58:42):ended?(port?56:42):lerp(port?76:64,port?60:48,zoom));
   if(demo){menuA+=dt*.16;const a=.62+Math.sin(menuA)*.28,r=port?6.2:5.4;cp.set(Math.sin(a)*r,2.15,Math.cos(a)*r);cl.set(0,port?-.55:.9,0);camera.position.copy(cp);camera.lookAt(cl);if(!port){camera.setViewOffset(W,H,-W*.20,0,W,H)}else camera.clearViewOffset();return}
   camera.clearViewOffset();const f=me.f;
   if(ended){const w=foe.hp<=0?foe.f:me.f,win=foe.hp<=0?f:foe.f,k=win.facing;cp.lerp(va.set(win.x-(port?2.9:2.4),1.35,win.z+k*(port?1.9:1.5)),1-Math.exp(-4*dt));cl.lerp(vb.set(win.x,port?.75:.95,win.z),1-Math.exp(-5*dt))}
   else{ // 自分の目の高さから
     const k=1-Math.exp(-22*dt),bob=Math.sin(f.phase*2)*.012*Math.min(1,Math.hypot(f.vx,f.vz));cp.x=f.x+(port?.15:.09);cp.z=f.z+.20;cp.y=1.60+bob;
-    const bx=ball.held?0:clamp(ball.p.x-f.x,-1,1)*.10;cl.lerp(va.set(f.x*.62+bx,port?.62:.72,f.z-3.4),k)}
+    const bx=ball.held?0:clamp(ball.p.x-f.x,-1,1)*.10;if(cut&&intro.t>1.5){const r=foe.f,v=intro.v,tx=intro.n<2?clamp(r.x,.2,4.2):intro.n===2&&intro.t-intro.hit<1.35?clamp(v.x+.2-.6*v.tilt,-3.5,.3):0;cl.lerp(va.set(tx,1.05,-2.15),1-Math.exp(-13*dt))}else cl.lerp(va.set(f.x*.62+bx,port?.62:.72,f.z-3.4),zoom>.02?1-Math.exp(-8*dt):k)}
   camera.position.copy(cp);shake=Math.max(0,shake-dt*2.2);if(shake>0&&!matchMedia('(prefers-reduced-motion:reduce)').matches){camera.position.x+=spread()*shake*.05;camera.position.y+=spread()*shake*.05}camera.lookAt(cl);if(!ended){jolt=damp(jolt,f.hurt,14,dt);camera.rotateX(jolt*.20);camera.rotateZ(jolt*.09-f.vx*.006)}}
 let last=0,slowN=0,pr=Math.min(devicePixelRatio,PHONE?1.35:1.75);
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.04,(t-last)/1000||.016);last=t;
@@ -536,7 +559,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.04,(t-last)/10
   unwrap(G0.player,(x,y,z)=>[(x+z)*18,y*18]);unwrap(G0.racket,(x,y,z)=>[.0078+x*.08,y*.6]);G0.racket.traverse(o=>{if(o.isMesh)surface(o.material)});
   buildHall(g);me=mkSide(new Fighter(G0.player,G0.racket,{hair:'Hair_A',hairC:'#20151a',band:true,shirt:'#1fb3a6',trim:'#fff6ea',shorts:'#15323a',skin:'#e0aa84'},-1),1);scene.add(me.f.root);
   resize();menuButtons();begin(null);$('load').hidden=$('loadT').hidden=true;$('lv').hidden=false;window.READY=true;
-  window.GAME={update,view,effects,begin,doSwing,setBot:L=>{me.ai=L&&LEVELS[L]},setPaused:p=>paused=p,get s(){return{phase,me,foe,ball,rally,server,stats,level,swing}},renderer,scene,camera};
+  window.GAME={update,view,effects,begin,doSwing,setBot:L=>{me.ai=L&&LEVELS[L]},setPaused:p=>paused=p,get s(){return{phase,me,foe,ball,rally,server,stats,level,swing,intro}},renderer,scene,camera};
   requestAnimationFrame(frame)
 })().catch(e=>{console.error(e);$('loadT').textContent='体育館を読み込めませんでした。ページを開き直してください。'});
 </script>
