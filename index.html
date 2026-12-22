@@ -163,7 +163,7 @@ const LEVELS={
     time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.03,block:.62,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,wait:.65,assist:.6,assistR:.35},
   normal:{label:'普通',name:'レン',desc:'よけるし、体も狙ってくる',hair:'Hair_A',hairC:'#d9a441',shirt:'#e8552f',trim:'#2a1710',shorts:'#2a1710',skin:'#d99f78',
     time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.03,block:.74,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,wait:.5,assist:.4,assistR:.25},
-  hard:{label:'難しい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,feint:true,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
+  hard:{label:'難しい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,feint:true,smashSec:.72,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
     before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
     time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.03,block:.84,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,wait:.43,assist:0,assistR:0}
 };
@@ -307,7 +307,7 @@ class Fighter{
 /* ========== 球の物理 ========== */
 const ball={p:new V3(0,1,0),v:new V3(),spin:'drive',live:false,last:null,n:0,leg:0,next:null,held:true};
 function step(b,h){ // 1コマ進めて、起きたことを返す
-  const py=b.p.y,pz=b.p.z;b.v.y-=G*h;b.p.addScaledVector(b.v,h);let ev=null;
+  const py=b.p.y,pz=b.p.z;b.v.y-=G*(b.g||1)*h;b.p.addScaledVector(b.v,h);let ev=null;
   if((pz>0)!==(b.p.z>0)&&b.p.y<TABLE.net+R*.5&&b.p.y>TABLE.y-.06&&Math.abs(b.p.x)<TABLE.nx){
     if(b.p.y>TABLE.net-R*.6){b.v.y=Math.abs(b.v.y)*.4+.7;b.v.z*=.62;ev='cord'}else{b.p.z=pz;b.v.z*=-.12;b.v.x*=.3;ev='net'}}
   if(py>=TABLE.y+R&&b.p.y<TABLE.y+R&&Math.abs(b.p.x)<TABLE.hx+R*.5&&Math.abs(b.p.z)<TABLE.hz+R*.5){
@@ -321,7 +321,7 @@ function safeShot(a,tx,s){ // タップ用。先に飛ばしてみて、相手�
     let net=true;for(let t=0;t<T+.2;t+=1/240){const pz=b.p.z,e=step(b,1/240);if((pz>0)!==(b.p.z>0)&&b.p.y<TABLE.net+.09)net=false;if(e){if(e==='table'&&net&&b.p.z*s<-.2)return v;break}}}
   return overNet(a,new V3(0,TABLE.y+R,-s*.8),1.1,.12)}
 function predict(z){ // 球がその奥行きに届く場所を先読み
-  const b={p:ball.p.clone(),v:ball.v.clone(),spin:ball.spin},s=Math.sign(z);let n=0,leg=ball.leg,path=[];
+  const b={p:ball.p.clone(),v:ball.v.clone(),spin:ball.spin,g:ball.g},s=Math.sign(z);let n=0,leg=ball.leg,path=[];
   for(let t=0;t<2.5;t+=1/180){const e=step(b,1/180);if(e==='net'||e==='floor')return null;
     if(e==='table'){if(leg){leg=0;b.v.copy(ball.next(b.p))}else n++}
     if(b.p.z*s>=Math.abs(z)&&b.v.z*s>0)return{x:b.p.x,y:b.p.y,t,n}}return null}
@@ -351,16 +351,17 @@ function playIntro(dt){const I=intro,v=I.v,r=foe.f,go=(n,at)=>I.n===n&&I.t>=at&&
     if(go(2,I.hit+1.8)){$('barF').querySelector('.n').textContent=level.name;call('審判 乱入！','ここからは審判が相手だ');snd.whistle();r.charge=1}
     if(u>3.4)return endIntro()}
   v.look.copy(I.n?r.root.position:me.f.root.position).setY(1.5);v.update(dt)}
-function toServe(){phase='serve';cool=0;timer=demo?.8:1.15;rally=0;ball.held=true;ball.live=false;ball.last=null;ball.leg=0;ball.n=0;for(const s of[me,foe]){s.plan=null;s.f.charge=0;if(s.f.mode!=='play')s.f.reset()}warn(false);$('rally').textContent='';
+function toServe(){phase='serve';cool=0;timer=demo?.8:1.15;rally=0;ball.held=true;ball.g=1;ball.live=false;ball.last=null;ball.leg=0;ball.n=0;for(const s of[me,foe]){s.plan=null;s.f.charge=0;if(s.f.mode!=='play')s.f.reset()}warn(false);$('rally').textContent='';
   early=null;note(!demo&&server===me?'画面をタップしてサーブ':'')}
 function launch(side){ball.last=side;ball.n=0;ball.live=true;ball.held=false;const o=other(side);side.plan=null;side.f.charge=0;if(o.ai)think(o)}
 function serve(side,tx=spread()*.5,pw=.4){
   const f=side.f,s=side.s;f.strike(ball.p,false);ball.spin='drive';const mid=new V3(lerp(ball.p.x,tx,.35),TABLE.y+R,s*.95);mid.x=clamp(mid.x,-.66,.66);
   ball.v.copy(solve(ball.p,mid,.25));ball.leg=1;ball.next=p=>overNet(p,new V3(tx,TABLE.y+R,-s*(.75+pw*.3)),.62-pw*.1);phase='rally';note('');snd.hit(.5);launch(side)}
 function shoot(side,kind,tx,q,pw=.5,fault=false,exact=false){
-  const f=side.f,o=other(side),s=side.s,e=exact?0:1-q;ball.leg=0;ball.spin=kind==='tap'?'drive':kind;let v;
+  const f=side.f,o=other(side),s=side.s,e=exact?0:1-q;ball.leg=0;ball.g=1;ball.spin=kind==='tap'?'drive':kind;let v;
   if(kind==='tap')v=safeShot(ball.p,tx,s);
-  else if(kind==='smash'){const t=new V3(tx+spread()*e*.38,1.12+spread()*e*.22,o.f.z);const d=t.distanceTo(ball.p);v=overNet(ball.p,t,d/(9+2.2*q),.03)}
+  else if(kind==='smash'){const t=new V3(tx+spread()*e*.38,1.12+spread()*e*.22,o.f.z);const d=t.distanceTo(ball.p);const sec=side===foe&&!demo&&level.smashSec;if(sec){ball.g=.3;const T=sec*level.time/.93;v=solve(ball.p,t,T);v.y-=.5*G*(1-ball.g)*T} // 体に届くまでの秒数を決め、山なりにならないよう重力を弱める
+    else v=overNet(ball.p,t,d/(9+2.2*q),.03)}
   else if(kind==='cut')v=overNet(ball.p,new V3(clamp(tx,-.6,.6)+spread()*e*.12,TABLE.y+R,-s*(.42+e*.2)),.80,.04);
   else v=overNet(ball.p,new V3(tx+spread()*e*.18,TABLE.y+R,-s*(fault?1.62:.62+pw*.45+Math.random()*e*.40)),.80-.24*pw);
   ball.v.copy(v);f.strike(ball.p,kind==='smash');rally++;if(!demo){$('rally').textContent=rally>1?`ラリー ${rally}`:'';stats.best=Math.max(stats.best,rally)}
@@ -418,7 +419,7 @@ function myHit(){if(!swing||ball.last!==foe||!ball.live)return;const f=me.f,dz=f
 function hitBody(s){const f=s.f,b=ball.p,dx=b.x-f.x,dz=b.z-f.z,lo=f.mode==='play'?1.72:1.2;if(b.y>lo||b.y<.05)return false;
   const r=b.y>1.42?.17:b.y>.85?.25:.21;return dx*dx+dz*dz<(r+R)**2}
 function point(loser,dmg,title,sub,body=false){
-  ball.live=false;phase='point';timer=demo?1.2:1.55;warn(false);swing=null;loser.f.charge=0;
+  ball.live=false;ball.g=1;phase='point';timer=demo?1.2:1.55;warn(false);swing=null;loser.f.charge=0;
   if(body){loser.f.hurt=1;loser.f.flash=1;slow=.34;shake=Math.max(shake,.7);snd.thump();sparks(ball.p,24,'#ffd9c2',3.2);ball.v.set(spread()*1.2,1.8,-ball.v.z*.22);try{navigator.vibrate?.(loser===me?[60,30,60]:40)}catch{}}
   if(demo){server=other(server);return}
   loser.hp=Math.max(0,loser.hp-dmg);if(body&&loser===foe)stats.hits++;bars();pop(loser,dmg);call(title,sub);server=other(server);
