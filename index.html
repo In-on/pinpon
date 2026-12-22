@@ -135,12 +135,12 @@ const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 /* ========== 調整値 ========== */
 const LEVELS={
   easy:{label:'簡単',name:'ミナト',desc:'球がゆっくり。まずはここから',hair:'Hair_B',hairC:'#6b3a1f',shirt:'#f2b632',trim:'#ffffff',shorts:'#7a2d1c',skin:'#e8b592',
-    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.04,block:.42,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,assist:.6,assistR:.35},
+    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.03,block:.62,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,assist:.6,assistR:.35},
   normal:{label:'普通',name:'レン',desc:'よけるし、体も狙ってくる',hair:'Hair_A',hairC:'#d9a441',shirt:'#e8552f',trim:'#2a1710',shorts:'#2a1710',skin:'#d99f78',
-    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.05,block:.56,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,assist:.4,assistR:.25},
+    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.03,block:.74,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,assist:.4,assistR:.25},
   hard:{label:'難しい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
     before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
-    time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.06,block:.68,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,assist:0,assistR:0}
+    time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.03,block:.84,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
 const R=.028, G=9.8, TABLE={y:.76,hx:.7625,hz:1.37,net:.9125,nx:.915}, COURT={x:3.5,z:5.2};
@@ -364,7 +364,7 @@ function aiHit(a){const p=a.plan,f=a.f;if(!p||p.done||ball.last===a||a.s*ball.p.
   if(p.act!=='hit')return;p.done=1;f.charge=0;if(Math.abs(ball.p.x-f.x)>.9||ball.p.y<.35||ball.p.y>2.25){f.strike(null);snd.swing();return}
   const L=a.ai,o=other(a).f;
   if(p.kind==='smash')shoot(a,'smash',o.x+o.vx*(1-L.aimErr*3)*.22+spread()*L.aimErr,L.q);
-  else shoot(a,p.kind,(Math.random()<.5+L.q*.25?(o.x>0?-1:1):(o.x>0?1:-1))*rnd(.45,1)*L.wide,L.q,rnd(.2,.4+L.q*.6),Math.random()<L.fault)}
+  else shoot(a,p.kind,(Math.random()<.5+L.q*.25?(o.x>0?-1:1):(o.x>0?1:-1))*rnd(.45,1)*L.wide,L.q,rnd(.2,.4+L.q*.6),Math.random()<(ball.spin==='smash'?L.fault*.4:L.fault))}
 
 /* --- 自分のスイング --- */
 let swing=null,cool=0,early=null;
