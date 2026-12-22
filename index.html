@@ -83,37 +83,24 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
 .acts button{min-height:52px;padding:0 8px;border-radius:4px;background:var(--ball);color:#1d0d02;font:400 17px var(--disp)}
 .acts button+button{background:var(--line);color:#10203f}
 .acts button:active{transform:translateY(2px)}
-.acts .wide{grid-column:1/-1;background:none!important;color:#fff!important;border:2px solid var(--line)}
 /* 結果 */
-#over{justify-content:flex-end;background:linear-gradient(0deg,#0b2350e8 0 20%,#0b235000 70%)}
-#over .card{padding-top:14px}
-.head{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
-#ovL{font-size:14px;font-weight:900;text-align:right;line-height:1.35}
-.hpnum{display:flex;align-items:flex-end;justify-content:space-between;margin-top:10px;text-align:left}
-.hpnum div{white-space:nowrap}.hpnum span{white-space:pre;font-size:15px;font-weight:900;line-height:1.3;padding-bottom:9px}
-.hpnum b{font:400 clamp(54px,17vw,84px)/.9 var(--disp);font-variant-numeric:tabular-nums}
-.hpnum small{font:400 20px var(--disp);opacity:.8;margin-left:4px}
-.hpbar{height:14px;border:2px solid var(--line);margin-top:8px;background:#0b2350}.hpbar i{display:block;height:100%;background:var(--me);transform-origin:left}
-.lost .hpbar i{background:var(--foe)}
-#ovB{margin:10px 0 0;min-height:30px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900}
-#ovB.new{background:var(--ball);color:#1d0d02;font:400 18px var(--disp)}
-.nums{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 0}
-.nums div{padding:0 4px;border-left:2px solid #ffffff55}.nums div:first-child{border:0}
-.nums dt{font-size:12px;color:#dfe8f8}.nums dd{margin:0;font:400 20px/1.3 var(--disp)}
+#over{justify-content:flex-end;text-align:center;padding:18px 18px 7vh;background:linear-gradient(0deg,#24101af5 0 22%,#24101a00 52%)}
+#over h2{font-size:clamp(40px,12vmin,84px);line-height:1.1;margin:0 0 6px}
+#ovS{white-space:pre-line;margin:0 0 14px}
+#over .acts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+#over .acts button{padding:0 26px;border-radius:0;background:var(--red);color:var(--ink);font-size:18px}
+#over .acts button+button{background:#fff6ea;color:#24101a}
 @media(orientation:landscape){
  #menu{align-items:flex-start;justify-content:center;padding:0 0 0 clamp(14px,4vw,64px);background:linear-gradient(90deg,#0b2350b0,#0b235000 65%)}
  .top{margin-top:0;padding:0 0 14px}h1{font-size:clamp(44px,7vw,84px)}
  .table{border-width:4px}
- #over{align-items:flex-end;justify-content:center;padding-right:clamp(14px,5vw,80px);background:linear-gradient(270deg,#0b2350c9,#0b235000 65%)}
 }
 @media(max-height:560px) and (orientation:landscape){
  .top{padding-bottom:6px}h1{font-size:30px}h1 span,h1 .a{display:inline-flex;font-size:1em}
  .table{padding:8px 12px 10px;border-width:3px}.lead{display:none}
  .lv button{min-height:92px;padding:7px 9px}.lv .txt{display:none}
  #how{margin-top:9px;padding-top:8px;gap:6px 12px}#how li{font-size:12px;line-height:1.3;grid-template-columns:24px 1fr}#how svg{width:24px;height:24px}#how b{font-size:13px}
- #over .card{padding:8px 14px 10px}.dialog h2{font-size:26px}.hpnum{margin-top:2px}.hpnum b{font-size:58px}.hpnum span{padding-bottom:4px}
- .hpbar{height:10px;margin-top:4px}#ovB{margin-top:6px;min-height:26px}.nums{margin-top:6px}.nums dd{font-size:17px}.acts{margin-top:8px}.acts button{min-height:44px}
- #over .acts{grid-template-columns:1fr 1fr 1fr}#over .acts .wide{grid-column:auto}
+ .dialog h2{font-size:26px}.acts{margin-top:8px}.acts button{min-height:44px}
  #rally{top:54px}
 }
 @media(max-height:700px) and (orientation:portrait){.lv button{min-height:100px}.lv .txt{display:none}.table{padding:12px 12px 14px}h1{font-size:clamp(46px,15vw,70px)}}
@@ -153,14 +140,7 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
   </div>
 </div>
 <div class="screen dialog" id="pause" hidden><div class="card"><h2>一時停止</h2><p>パソコンは矢印キーかWASDで移動、クリックで返球、ドラッグでスマッシュです。</p><div class="acts"><button id="resume">続ける</button><button id="quit">タイトルへ</button></div></div></div>
-<div class="screen dialog" id="over" hidden><div class="card" id="ovC">
-  <div class="head"><h2 id="ovT"></h2><div id="ovL"></div></div>
-  <div class="hpnum"><span id="ovN"></span><div><b id="ovH">0</b><small>/100</small></div></div>
-  <div class="hpbar"><i></i></div>
-  <div id="ovB"></div>
-  <dl class="nums"><div><dt>試合時間</dt><dd id="ovS1"></dd></div><div><dt>最長ラリー</dt><dd id="ovS2"></dd></div><div><dt>体に当てた数</dt><dd id="ovS3"></dd></div></dl>
-  <div class="acts"><button id="again">もう一度</button><button id="toMenu">相手を選ぶ</button><button id="share" class="wide">友だちに送る</button></div>
-</div></div>
+<div class="screen dialog" id="over" hidden><h2 id="ovT"></h2><p id="ovS"></p><div class="acts"><button id="again">もう一度</button><button id="toMenu">相手を選ぶ</button></div></div>
 
 <script src="models.js"></script>
 <script src="textures.js"></script>
@@ -465,21 +445,11 @@ let noteT=0;function note(t){$('note').textContent=t||$('note').textContent;$('n
 function flashNote(t){note(t);noteT=.7}
 function warn(on){warned=on;$('warn').classList.toggle('on',on);if(on){note('よけろ！ または打ち返せ！');snd.alarm()}else if($('note').textContent.startsWith('よけろ'))note('')}
 function pop(s,d){const e=document.createElement('div');e.className='pop';e.textContent='-'+d;const p=new V3(s.f.x,1.75,s.f.z).project(camera);e.style.left=clamp((p.x+1)/2*W,40,W-40)+'px';e.style.top=clamp((1-p.y)/2*H,110,H-60)+'px';$('pops').append(e);setTimeout(()=>e.remove(),1000)}
-const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const load=k=>{try{return JSON.parse(localStorage[k]||'{}')||{}}catch{return{}}};
-let shareText='';
-function finish(){ // 結果: 残り体力を大きく出し、自己ベストと比べる(同じ体力なら速いほうが上)
-  phase='done';const w=foe.hp<=0,hp=w?me.hp:foe.hp,time=Math.floor(stats.time),all=load('hitoate-best'),old=all[lastLevel],up=w&&(!old||hp>old.hp||(hp===old.hp&&time<old.time));
-  if(up){all[lastLevel]={hp,time};try{localStorage['hitoate-best']=JSON.stringify(all)}catch{}}
-  $('ovC').classList.toggle('lost',!w);$('ovT').textContent=w?'勝利！':'敗北…';$('ovL').textContent=`${level.label}\n対 ${level.name}`;$('ovL').style.whiteSpace='pre-line';
-  $('ovN').textContent=w?'残り体力':`${level.name}の\n残り体力`;
-  const b=$('ovB');b.className=up?'new':'';b.textContent=up?(old?`自己ベスト更新！ 前回 ${Number(old.hp)}（${mmss(old.time)}）`:'はじめての勝利記録！'):old?`自己ベスト 残り${Number(old.hp)}（${mmss(old.time)}）`:'勝つと残り体力が記録される';
-  $('ovS1').textContent=mmss(time);$('ovS2').textContent=stats.best+'回';$('ovS3').textContent=stats.hits+'回';
-  const bar=document.querySelector('.hpbar i'),t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:900;
-  (function up1(){const k=clamp((performance.now()-t0)/D,0,1),v=Math.round(hp*(1-(1-k)**3));if(phase!=='done')return;$('ovH').textContent=v;bar.style.transform=`scaleX(${v/100})`;if(k<1)requestAnimationFrame(up1)})();
-  shareText=w?`人当てピンポン「${level.label}」で${level.name}に勝利！ 残り体力 ${hp}/100（${mmss(time)}）`:`人当てピンポン「${level.label}」で${level.name}に敗北… 相手の残り体力 ${hp}/100`;
-  $('share').textContent='友だちに送る';$('over').hidden=false;$('hud').hidden=true}
-$('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share)await navigator.share({text:shareText,url});else{await navigator.clipboard.writeText(shareText+' '+url);$('share').textContent='コピーしました'}}catch(e){if(e.name!=='AbortError')$('share').textContent='送れませんでした'}};
+function finish(){ // 自己ベスト(残り体力。同じなら速いほう)はタイトルのカードに出す
+  phase='done';const w=foe.hp<=0,hp=me.hp,time=Math.floor(stats.time),all=load('hitoate-best'),old=all[lastLevel];
+  if(w&&(!old||hp>old.hp||(hp===old.hp&&time<old.time))){all[lastLevel]={hp,time};try{localStorage['hitoate-best']=JSON.stringify(all)}catch{}}
+  $('ovT').textContent=w?'勝利！':'敗北…';$('ovS').textContent=`${level.label}・${level.name}戦\n自分の残り体力 ${hp}`;$('over').hidden=false;$('hud').hidden=true}
 function menuButtons(){const best=load('hitoate-best');
   $('lv').replaceChildren(...Object.entries(LEVELS).map(([k,L],i)=>{const b=document.createElement('button');b.id='lv-'+k;b.style.cssText=['--b:#27c7b8','--b:#ff7a2f','--b:#10203f'][i];
     const el=(tag,c,t)=>{const e=document.createElement(tag);e.className=c;e.textContent=t;b.append(e);return e};
@@ -601,7 +571,7 @@ let jolt=0;const cp=new V3(0,3,6),cl=new V3(0,1,0);let menuA=0;
 function view(dt){const port=W<H;
   const ended=phase==='done'||(phase==='over'&&timer<1);me.f.firstPerson(!demo&&!ended);aos.forEach((m,i)=>{const f=i?foe.f:me.f;m.position.x=f.x;m.position.z=f.z});const cut=phase==='intro';zoom=demo||ended?0:damp(zoom,cut&&intro.t>1.2?1:0,cut?5:7,dt);fov(demo?(port?58:42):ended?(port?56:42):lerp(port?76:64,port?60:48,zoom));
   if(demo){menuA+=dt*.16;const a=.62+Math.sin(menuA)*.28,r=port?6.2:5.4;cp.set(Math.sin(a)*r,2.15,Math.cos(a)*r);cl.set(0,port?-.55:.9,0);camera.position.copy(cp);camera.lookAt(cl);if(!port){camera.setViewOffset(W,H,-W*.20,0,W,H)}else camera.clearViewOffset();return}
-  if(ended&&!port)camera.setViewOffset(W,H,W*.24,0,W,H);else camera.clearViewOffset();const f=me.f; // 横画面の結果は、勝った人を左に見せる
+  camera.clearViewOffset();const f=me.f;
   if(ended){const w=foe.hp<=0?foe.f:me.f,win=foe.hp<=0?f:foe.f,k=win.facing;cp.lerp(va.set(win.x-(port?2.9:2.4),1.35,win.z+k*(port?1.9:1.5)),1-Math.exp(-4*dt));cl.lerp(vb.set(win.x,port?.75:.95,win.z),1-Math.exp(-5*dt))}
   else{ // 自分の目の高さから
     const k=1-Math.exp(-22*dt),bob=Math.sin(f.phase*2)*.012*Math.min(1,Math.hypot(f.vx,f.vz));cp.x=f.x+(port?.15:.09);cp.z=f.z+.20;cp.y=1.60+bob;
