@@ -160,12 +160,12 @@ const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 /* ========== 調整値 ========== */
 const LEVELS={
   easy:{label:'簡単',name:'ミナト',desc:'球がゆっくり。まずはここから',hair:'Hair_B',hairC:'#6b3a1f',shirt:'#f2b632',trim:'#ffffff',shorts:'#7a2d1c',skin:'#e8b592',
-    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.03,block:.62,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,assist:.6,assistR:.35},
+    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.03,block:.62,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,wait:.65,assist:.6,assistR:.35},
   normal:{label:'普通',name:'レン',desc:'よけるし、体も狙ってくる',hair:'Hair_A',hairC:'#d9a441',shirt:'#e8552f',trim:'#2a1710',shorts:'#2a1710',skin:'#d99f78',
-    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.03,block:.74,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,assist:.4,assistR:.25},
+    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.03,block:.74,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,wait:.5,assist:.4,assistR:.25},
   hard:{label:'難しい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,feint:true,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
     before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
-    time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.03,block:.84,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,assist:0,assistR:0}
+    time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.03,block:.84,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,wait:.43,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
 const R=.028, G=9.8, TABLE={y:.76,hx:.7625,hz:1.37,net:.9125,nx:.915}, COURT={x:3.5,z:5.2};
@@ -351,7 +351,7 @@ function playIntro(dt){const I=intro,v=I.v,r=foe.f,go=(n,at)=>I.n===n&&I.t>=at&&
     if(go(2,I.hit+1.8)){$('barF').querySelector('.n').textContent=level.name;call('審判 乱入！','ここからは審判が相手だ');snd.whistle();r.charge=1}
     if(u>3.4)return endIntro()}
   v.look.copy(I.n?r.root.position:me.f.root.position).setY(1.5);v.update(dt)}
-function toServe(){phase='serve';timer=demo?.8:1.15;rally=0;ball.held=true;ball.live=false;ball.last=null;ball.leg=0;ball.n=0;for(const s of[me,foe]){s.plan=null;s.f.charge=0;if(s.f.mode!=='play')s.f.reset()}warn(false);$('rally').textContent='';
+function toServe(){phase='serve';cool=0;timer=demo?.8:1.15;rally=0;ball.held=true;ball.live=false;ball.last=null;ball.leg=0;ball.n=0;for(const s of[me,foe]){s.plan=null;s.f.charge=0;if(s.f.mode!=='play')s.f.reset()}warn(false);$('rally').textContent='';
   early=null;note(!demo&&server===me?'画面をタップしてサーブ':'')}
 function launch(side){ball.last=side;ball.n=0;ball.live=true;ball.held=false;const o=other(side);side.plan=null;side.f.charge=0;if(o.ai)think(o)}
 function serve(side,tx=spread()*.5,pw=.4){
@@ -392,13 +392,13 @@ function aiHit(a){const p=a.plan,f=a.f;if(!p||p.done||ball.last===a||a.s*ball.p.
   else shoot(a,p.kind,(Math.random()<.5+L.q*.25?(o.x>0?-1:1):(o.x>0?1:-1))*rnd(.45,1)*L.wide,L.q,rnd(.2,.4+L.q*.6),Math.random()<(ball.spin==='smash'?L.fault*.4:L.fault))}
 
 /* --- 自分のスイング --- */
-let swing=null,cool=0,early=null;
+let swing=null,cool=0,early=null; // level.wait: 空振りしたとき、次に振れるまでの秒数(連打よけ)。当たればすぐ次を振れる
 function doSwing(dx,dy,speed,tap=false){ // speed: 画面の短辺を1とした毎秒の速さ
-  if(demo||paused||cool>0)return;const len=Math.hypot(dx,dy)||1,d={x:dx/len,y:dy/len};
+  if(demo||paused)return;if(cool>0){if(phase==='rally'&&!swing&&ball.last===foe)flashNote('まだ振れない');return}const len=Math.hypot(dx,dy)||1,d={x:dx/len,y:dy/len};
   if(phase==='intro'){if(intro.t>.7)endIntro();return}
   if(phase==='serve'){if(server!==me)return;if(timer<.6)serve(me,d.y<-.25?aimX(d,-.9,TABLE.y,.66):0,clamp(speed/4,0,1));else early=[dx,dy,speed];return}
   if(phase!=='rally')return;
-  const kind=tap?'tap':d.y>.45?'cut':'smash';swing={d,speed,kind,t:level.win};cool=.36;
+  const kind=tap?'tap':d.y>.45?'cut':'smash';swing={d,speed,kind,t:level.win};cool=level.wait;
   me.f.wind((ball.p.x-me.f.x)*me.f.facing<.04,kind==='smash');snd.swing();$('swipe').style.opacity=0}
 const sp1=new V3(),sp2=new V3(),sp3=new V3();
 function aimX(d,z,y,lim){ // 画面の手前中央から見て、スワイプした方向にある場所を狙う
@@ -409,7 +409,7 @@ function aimX(d,z,y,lim){ // 画面の手前中央から見て、スワイプし
 function myHit(){if(!swing||ball.last!==foe||!ball.live)return;const f=me.f,dz=f.z-ball.p.z;
   if(ball.p.y<.3||ball.p.y>2.25||dz>.45+level.slack||dz<-.2)return;
   if(Math.abs(ball.p.x-f.x)>level.reach){swing.far=ball.p.x-f.x;return} // 近くまで動いていないと届かない
-  const off=dz-.45,q=clamp(1-Math.abs(off)/.6,0,1),w=swing;swing=null;let tx;
+  const off=dz-.45,q=clamp(1-Math.abs(off)/.6,0,1),w=swing;swing=null;cool=.25;let tx;
   if(w.kind==='smash'){tx=aimX(w.d,foe.f.z,1.12,4);if(Math.abs(tx-foe.f.x)<level.assistR)tx=lerp(tx,foe.f.x,level.assist)}else if(w.kind==='tap')tx=spread()*.4;else tx=aimX(w.d,-.9,TABLE.y,.68);
   shoot(me,w.kind,tx,Math.max(q,.15+level.assist*.5),clamp(w.speed/2.3,0,1),false,w.kind==='smash');
   flashNote((q>.75?'ジャスト ':off>.2?'早い ':off<-.2?'遅い ':'')+{smash:'スマッシュ',tap:'返球',cut:'カット'}[w.kind]);try{navigator.vibrate?.(w.kind==='smash'?25:10)}catch{}}
