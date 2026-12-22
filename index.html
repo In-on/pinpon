@@ -135,12 +135,12 @@ const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 /* ========== 調整値 ========== */
 const LEVELS={
   easy:{label:'簡単',name:'ミナト',desc:'球がゆっくり。まずはここから',hair:'Hair_B',hairC:'#6b3a1f',shirt:'#f2b632',trim:'#ffffff',shorts:'#7a2d1c',skin:'#e8b592',
-    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.16,block:.22,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:.5,slack:.10,win:.46,assist:.6,assistR:.35},
+    time:.70,move:2.0,delay:.30,whiff:.16,fault:.13,smash:.14,dodge:.04,block:.42,q:.5,aimErr:.34,wide:.60,wander:.25, reach:.60,home:1,slack:.10,win:.46,assist:.6,assistR:.35},
   normal:{label:'普通',name:'レン',desc:'よけるし、体も狙ってくる',hair:'Hair_A',hairC:'#d9a441',shirt:'#e8552f',trim:'#2a1710',shorts:'#2a1710',skin:'#d99f78',
-    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.28,block:.34,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:.5,slack:.26,win:.36,assist:.4,assistR:.25},
+    time:.84,move:2.7,delay:.18,whiff:.08,fault:.07,smash:.28,dodge:.05,block:.56,q:.72,aimErr:.2,wide:.66,wander:.5, reach:.60,home:1,slack:.26,win:.36,assist:.4,assistR:.25},
   hard:{label:'難しい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
     before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
-    time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.36,block:.44,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:.5,slack:.42,win:.30,assist:0,assistR:0}
+    time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.06,block:.68,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
 const R=.028, G=9.8, TABLE={y:.76,hx:.7625,hz:1.37,net:.9125,nx:.915}, COURT={x:3.5,z:5.2};
@@ -346,8 +346,9 @@ function shoot(side,kind,tx,q,pw=.5,fault=false,exact=false){
 function think(a){const L=a.ai,f=a.f,hz=a.s*(Math.abs(f.z)-.45),pr=predict(hz),wait=L.delay*rnd(.7,1.3);
   if(!pr){a.plan={act:'watch',wait};return}
   const kind=Math.random()<L.smash?'smash':Math.random()<.12?'cut':'drive',base={wait,pr,kind,tx:pr.x-a.s*.36};
-  if(pr.n===0){const r=Math.random(),off=Math.abs(pr.x-f.x);
-    if(off>.5&&r<.85)a.plan={act:'watch',wait};
+  if(pr.n===0){const r=Math.random(),off=Math.abs(pr.x-f.x),chase=a===foe&&!demo&&ball.spin==='smash'&&off<level.home; // 追ってくるスマッシュ
+    if(chase)pr.x=lerp(pr.x,f.x,.8);
+    if(!chase&&off>.5&&r<.85)a.plan={act:'watch',wait};
     else if(r<L.dodge){const d=pr.x>f.x?-1:1;a.plan={act:'move',wait:wait*.5,tx:clamp(f.x+d*(Math.abs(f.x+d)>1.6?-1:1)*1.0,-1.7,1.7)}}
     else if(r<L.dodge+L.block)a.plan={...base,act:'hit',wait:wait*.4,kind:kind==='smash'&&Math.random()<.5?'smash':'drive'};
     else a.plan={act:'frozen',wait:9}}
@@ -398,9 +399,9 @@ function point(loser,dmg,title,sub,body=false){
   loser.hp=Math.max(0,loser.hp-dmg);if(body&&loser===foe)stats.hits++;bars();pop(loser,dmg);call(title,sub);server=other(server);
   if(loser.hp<=0){phase='over';timer=1.7;loser.f.mode='lose';other(loser).f.mode='win'}}
 function fault(why){point(ball.last,DMG.out,why,ball.last===me?'あなたのミス':'相手のミス')}
-function homing(h){ // 自分のスマッシュが相手のすぐ近くを通るときだけ、体のほうへ曲げる
-  if(demo||!ball.live||ball.last!==me||ball.spin!=='smash'||ball.n||ball.p.z>0)return;const f=foe.f,t=(f.z-ball.p.z)/ball.v.z;if(!(t>.01))return;
-  const m=f.x-(ball.p.x+ball.v.x*t);if(Math.abs(m)<level.home)ball.v.x+=clamp(m/t,-26*h,26*h)}
+function homing(h){ // 自分のスマッシュが相手の近く(左右1m以内)を通るとき、体のほうへ曲げる
+  if(demo||!ball.live||ball.last!==me||ball.spin!=='smash'||ball.n||ball.p.z>.5)return;const f=foe.f,t=(f.z-ball.p.z)/ball.v.z;if(!(t>.01))return;
+  const m=f.x-(ball.p.x+ball.v.x*t);if(Math.abs(m)<level.home)ball.v.x+=clamp(m/t,-48*h,48*h)}
 function physics(h){
   if(ball.held)return;homing(h);const ev=step(ball,h);
   if(ev==='table')snd.table();else if(ev==='net'||ev==='cord')snd.net();else if(ev==='floor'&&Math.abs(ball.v.y)>.6)snd.floor();
