@@ -7,6 +7,20 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+<meta name="description" content="スマッシュを相手の体に当てて体力を削れ。覚醒した審判を倒せるか？ スマホですぐ遊べる3D卓球ゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://in-on.github.io/pinpon/">
+<meta property="og:site_name" content="人当てピンポン">
+<meta property="og:title" content="人当てピンポン｜タップしてすぐ対戦">
+<meta property="og:description" content="スマッシュを相手の体に当てて体力を削れ。覚醒した審判を倒せるか？ スマホですぐ遊べる3D卓球ゲーム。">
+<meta property="og:image" content="https://in-on.github.io/pinpon/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="紫のオーラをまとった審判が、卓球台の向こうからスマッシュを打ってくる場面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="人当てピンポン｜タップしてすぐ対戦">
+<meta name="twitter:description" content="スマッシュを相手の体に当てて体力を削れ。覚醒した審判を倒せるか？ スマホですぐ遊べる3D卓球ゲーム。">
+<meta name="twitter:image" content="https://in-on.github.io/pinpon/share.png">
 <meta name="apple-mobile-web-app-title" content="人当てピンポン">
 <meta name="claude:search" content="人当てピンポンは、相手の体に球を当てて体力を減らす一人称視点の3D卓球ゲーム。左のスティックで動き、右側をスワイプしてラケットを振る。ふつう・むずかしい・達人の3人の対戦相手がいる。木の床の静かな体育館を舞台にした、写実的な見た目のスマホとパソコン向けのブラウザゲーム。table tennis, ping pong, dodgeball.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -96,6 +110,8 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
 #over .acts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 #over .acts button{padding:0 26px;border-radius:0;background:var(--red);color:var(--ink);font-size:18px}
 #over .acts button+button{background:#fff6ea;color:#24101a}
+#share{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;background:#000;color:#fff;border:2px solid #fff6ea;font:400 18px var(--disp);text-decoration:none;touch-action:manipulation}
+#share:active{transform:translateY(2px)}#share:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(orientation:landscape){
  #menu{align-items:flex-start;justify-content:center;padding:0 0 0 clamp(14px,4vw,64px);background:linear-gradient(90deg,#0b2350b0,#0b235000 65%)}
  .top{margin-top:0;padding:0 0 14px}h1{font-size:clamp(44px,7vw,84px)}
@@ -146,7 +162,7 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
   </div>
 </div>
 <div class="screen dialog" id="pause" hidden><div class="card"><h2>一時停止</h2><p>パソコンは矢印キーかWASDで移動、クリックで返球、ドラッグでスマッシュです。</p><div class="acts"><button id="resume">続ける</button><button id="quit">タイトルへ</button></div></div></div>
-<div class="screen dialog" id="over" hidden><h2 id="ovT"></h2><p id="ovS"></p><div class="acts"><button id="again">もう一度</button><button id="toMenu">相手を選ぶ</button></div></div>
+<div class="screen dialog" id="over" hidden><h2 id="ovT"></h2><p id="ovS"></p><div class="acts"><button id="again">もう一度</button><button id="toMenu">相手を選ぶ</button><a id="share" target="_blank" rel="noopener">Xで自慢する</a></div></div>
 
 <script src="models.js"></script>
 <script src="textures.js"></script>
@@ -510,7 +526,8 @@ const beaten={},locked=L=>!!L.need&&!beaten[L.need]&&!load('hitoate-best')[L.nee
 function finish(){ // 自己ベスト(残り体力。同じなら速いほう)はタイトルのカードに出す
   phase='done';const w=foe.hp<=0,hp=me.hp,time=Math.floor(stats.time),all=load('hitoate-best'),old=all[lastLevel],shut=Object.values(LEVELS).filter(locked);if(w)beaten[lastLevel]=true;const opened=shut.filter(L=>!locked(L));
   if(w&&(!old||hp>old.hp||(hp===old.hp&&time<old.time))){all[lastLevel]={hp,time};try{localStorage['hitoate-best']=JSON.stringify(all)}catch{}}
-  $('ovT').textContent=w?'勝利！':'敗北…';$('ovS').textContent=`${level.label}・${level.name}戦\n自分の残り体力 ${hp}`+opened.map(L=>`\n「${L.label}」が解放された！`).join('');$('over').hidden=false;$('hud').hidden=true}
+  $('ovT').textContent=w?'勝利！':'敗北…';$('ovS').textContent=`${level.label}・${level.name}戦\n自分の残り体力 ${hp}`+opened.map(L=>`\n「${L.label}」が解放された！`).join('');const post=`人当てピンポン【${level.label}】${level.name}に${w?'勝利！':'敗北…'}\n${w?`自分の残り体力 ${hp}`:`相手の残り体力 ${foe.hp}`}\n#人当てピンポン\n`;
+  $('share').href='https://x.com/intent/post?text='+encodeURIComponent(post)+'&url='+encodeURIComponent('https://in-on.github.io/pinpon/');$('over').hidden=false;$('hud').hidden=true}
 function menuButtons(){const best=load('hitoate-best');
   $('lv').replaceChildren(...Object.entries(LEVELS).map(([k,L],i)=>{const b=document.createElement('button');b.id='lv-'+k;b.style.cssText=['--b:#27c7b8','--b:#ff7a2f','--b:#6a2cf0'][i];
     const el=(tag,c,t)=>{const e=document.createElement(tag);e.className=c;e.textContent=t;b.append(e);return e};
