@@ -364,6 +364,14 @@ function predict(z){ // 球がその奥行きに届く場所を先読み
     if(e==='table'){if(leg){leg=0;b.v.copy(ball.next(b.p))}else n++}
     if(b.p.z*s>=Math.abs(z)&&b.v.z*s>0)return{x:b.p.x,y:b.p.y,t,n}}return null}
 
+function meet(z){ // いつもの位置(z)で打てればそこ。カットなどの短い球は、2回目のバウンドの前に届く、いちばん深い場所
+  const far=predict(z);if(far&&(far.n===0||(far.n===1&&far.y>.68)))return far;
+  const b={p:ball.p.clone(),v:ball.v.clone(),spin:ball.spin,g:ball.g},s=Math.sign(z);let n=0,leg=ball.leg,best=null;
+  for(let t=0;t<2.5;t+=1/180){const e=step(b,1/180);if(e==='net'||e==='floor')break;
+    if(e==='table'){if(leg){leg=0;b.v.copy(ball.next(b.p))}else if(++n>1)break}
+    const d=b.p.z*s;if(n===1&&d>.3&&d<Math.abs(z)&&b.p.y>.85)best={x:b.p.x,y:b.p.y,t,n,z:d}}
+  return best||(far&&far.n===1?far:null)}
+
 /* ========== 試合 ========== */
 let G0=null,me,foe,level=LEVELS.normal,phase='load',timer=0,server,rally=0,paused=false,slow=0,shake=0,stats,demo=true,warned=false,lastLevel='normal';
 const mkSide=(f,s)=>({f,s,hp:100,ai:null,bot:null,plan:null});
@@ -371,7 +379,7 @@ const other=s=>s===me?foe:me;
 function swapFoe(L){if(foe){scene.remove(foe.f.root)}const f=new Fighter(G0.player,G0.racket,L,1);scene.add(f.root);foe=mkSide(f,-1);f.fire=1}
 function begin(key){
   if(intro){scene.remove(intro.v.root);intro=null;$('hud').classList.remove('cut')}
-  demo=!key;level=LEVELS[key||'normal'];if(key)lastLevel=key;swapFoe(level);foe.ai=level;me.ai=demo?LEVELS.normal:null;me.hp=foe.hp=100;me.f.reset();me.plan=null;
+  swing=early=null;slow=0;demo=!key;level=LEVELS[key||'normal'];if(key)lastLevel=key;swapFoe(level);foe.ai=level;me.ai=demo?LEVELS.normal:null;me.hp=foe.hp=100;me.f.reset();me.plan=null;
   stats={best:0,hits:0,time:0};for(const s of[me,foe]){s.f.x=0;s.f.z=s.s*2.15;s.f.vx=s.f.vz=0}
   server=demo?foe:me;$('menu').hidden=!demo;$('hud').hidden=demo;$('over').hidden=$('pause').hidden=true;paused=false;
   $('barF').querySelector('.n').textContent=level.name;bars();toServe();if(!demo){if(level.before)startIntro();else if(level.awake)startAwake();call('試合開始',`対 ${level.awake?'審判':level.menu||level.name}`)}}
@@ -409,16 +417,17 @@ function serve(side,tx=spread()*.5,pw=.4){
 function shoot(side,kind,tx,q,pw=.5,fault=false,exact=false){
   const f=side.f,o=other(side),s=side.s,e=exact?0:1-q;ball.leg=0;ball.g=1;ball.spin=kind==='tap'?'drive':kind;let v;
   if(kind==='tap')v=safeShot(ball.p,tx,s);
-  else if(kind==='smash'){const t=new V3(tx+spread()*e*.38,1.12+spread()*e*.22,o.f.z);const d=t.distanceTo(ball.p);const sec=side===foe&&!demo&&level.smashSec;if(sec){ball.g=.3;const T=sec*level.time/.93;v=solve(ball.p,t,T);v.y-=.5*G*(1-ball.g)*T} // 体に届くまでの秒数を決め、山なりにならないよう重力を弱める
+  else if(kind==='smash'){const t=new V3(tx+spread()*e*.38,1.12+spread()*e*.22,o.f.z);const d=t.distanceTo(ball.p);const sec=side===foe&&!demo&&level.smashSec;if(sec){const T=sec*level.time/.93;let ok=false;if(ball.p.y>.82)for(const g of[.3,.5,.75,1]){ball.g=g;v=solve(ball.p,t,T);v.y-=.5*G*(1-g)*T;const n=-ball.p.z/v.z;if(ball.p.y+v.y*n-.5*G*g*n*n>TABLE.net+.07){ok=true;break}}
+      if(!ok)return shoot(side,'drive',clamp(tx,-.6,.6),q,pw,fault)} // 体に届くまでの秒数を決め、山なりにならないよう重力を弱める
     else v=overNet(ball.p,t,d/(9+2.2*q),.03)}
   else if(kind==='cut')v=overNet(ball.p,new V3(clamp(tx,-.6,.6)+spread()*e*.12,TABLE.y+R,-s*(.42+e*.2)),.80,.04);
   else v=overNet(ball.p,new V3(tx+spread()*e*.18,TABLE.y+R,-s*(fault?1.62:.62+pw*.45+Math.random()*e*.40)),.80-.24*pw);
   ball.v.copy(v);f.strike(ball.p,kind==='smash');rally++;if(!demo){$('rally').textContent=rally>1?`ラリー ${rally}`:'';stats.best=Math.max(stats.best,rally)}
   snd.hit(kind==='smash'?1:kind==='cut'?.25:.55);sparks(ball.p,kind==='smash'?12:4,kind==='smash'?'#ff8a5c':'#ffffff',kind==='smash'?2.4:1.2);if(kind==='smash')shake=Math.max(shake,.25);
-  launch(side);if(side===foe&&!demo)warn(kind==='smash')}
+  launch(side);if(!demo)warn(side===foe&&kind==='smash')}
 
 /* --- 相手の頭脳 --- */
-function think(a){const L=a.ai,f=a.f,hz=a.s*(Math.abs(f.z)-.45),pr=predict(hz),wait=L.delay*rnd(.7,1.3);
+function think(a){const L=a.ai,f=a.f,hz=a.s*(Math.abs(f.z)-.45),pr=meet(hz),wait=L.delay*rnd(.7,1.3);
   if(!pr){a.plan={act:'watch',wait};return}
   const kind=Math.random()<L.smash?'smash':Math.random()<.12?'cut':'drive',base={wait,pr,kind,tx:pr.x-a.s*.36};
   if(pr.n===0){const r=Math.random(),off=Math.abs(pr.x-f.x),chase=a===foe&&!demo&&ball.spin==='smash'&&off<level.home; // 追ってくるスマッシュ
@@ -430,11 +439,11 @@ function think(a){const L=a.ai,f=a.f,hz=a.s*(Math.abs(f.z)-.45),pr=predict(hz),w
   else a.plan={...base,act:Math.random()<L.whiff?'whiff':'hit'}}
 function aiMove(a,dt){const L=a.ai,f=a.f,p=a.plan;let tx=Math.sin(f.t*1.1+a.s)*L.wander,tz=2.15,sp=L.move;
   if(phase!=='rally'){tx=0;sp=1.6}
-  else if(p){p.wait-=dt;if(p.wait>0||p.act==='frozen'){tx=f.x;tz=Math.abs(f.z)}else if(p.act==='hit'||p.act==='whiff'||p.act==='move'){tx=p.tx;if(p.act!=='move'&&p.pr.y>1.75)tz=2.7}
+  else if(p){p.wait-=dt;if(p.wait>0||p.act==='frozen'){tx=f.x;tz=Math.abs(f.z)}else if(p.act==='hit'||p.act==='whiff'||p.act==='move'){tx=p.tx;if(p.act!=='move'){if(p.pr.z)tz=Math.max(1.5,p.pr.z+.45);else if(p.pr.y>1.75)tz=2.7}}
     if((p.act==='hit'||p.act==='whiff')&&ball.last!==a&&a.s*ball.p.z>-.5&&!f.sw){f.wind((ball.p.x-f.x)*f.facing<.04,p.kind==='smash'&&!L.feint);if(p.kind==='smash'&&!L.feint)f.charge=.75}}
-  drive(f,clamp((tx-f.x)*7,-1,1),clamp((a.s*tz-f.z)*7,-1,1),sp,dt)}
-function drive(f,ix,iz,sp,dt){f.vx=damp(f.vx,ix*sp,13,dt);f.vz=damp(f.vz,iz*sp,13,dt);f.x=clamp(f.x+f.vx*dt,-1.95,1.95);const s=-f.facing;f.z=s*clamp(Math.abs(f.z+f.vz*dt),1.72,3.3)}
-function aiHit(a){const p=a.plan,f=a.f;if(!p||p.done||ball.last===a||a.s*ball.p.z<Math.abs(f.z)-.50)return;
+  drive(f,clamp((tx-f.x)*7,-1,1),clamp((a.s*tz-f.z)*7,-1,1),sp,dt,1.5)}
+function drive(f,ix,iz,sp,dt,near=1.72){f.vx=damp(f.vx,ix*sp,13,dt);f.vz=damp(f.vz,iz*sp,13,dt);f.x=clamp(f.x+f.vx*dt,-1.95,1.95);const s=-f.facing;f.z=s*clamp(Math.abs(f.z+f.vz*dt),near,3.3)}
+function aiHit(a){const p=a.plan,f=a.f;if(!p||p.done||ball.last===a||a.s*ball.p.z<(p.pr?.z?p.pr.z-.03:Math.abs(f.z)-.50))return;
   if(p.act==='whiff'){p.done=1;f.strike(null);f.charge=0;snd.swing();return}
   if(p.act!=='hit')return;p.done=1;f.charge=0;if(Math.abs(ball.p.x-f.x)>.9||ball.p.y<.35||ball.p.y>2.25){f.strike(null);snd.swing();return}
   const L=a.ai,o=other(a).f;
@@ -480,6 +489,7 @@ function homing(h){ // 自分のスマッシュが相手の近く(左右1m以内
 function physics(h){
   if(ball.held)return;homing(h);const ev=step(ball,h);
   if(ev==='table')snd.table();else if(ev==='net'||ev==='cord')snd.net();else if(ev==='floor'&&Math.abs(ball.v.y)>.6)snd.floor();
+  for(const[k,w]of[['x',HALL.x],['z',HALL.z]])if(Math.abs(ball.p[k])>w-R){ball.p[k]=Math.sign(ball.p[k])*(w-R);ball.v[k]*=-.55} // 体育館の壁
   if(!ball.live)return;const hitter=ball.last,recv=other(hitter);
   if(ev==='table'){const mine=ball.p.z*hitter.s>0;
     if(ball.leg){ball.leg=0;ball.v.copy(ball.next(ball.p));return}
@@ -527,6 +537,7 @@ const ring=new THREE.Mesh(new THREE.RingGeometry(.965,1,56),new THREE.MeshBasicM
 const blob=new THREE.Mesh(new THREE.CircleGeometry(.045,20),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.45,depthWrite:false}));blob.rotation.x=-Math.PI/2;
 scene.add(trail,spMesh,ballM,ring,blob);
 const M=new THREE.Matrix4(),one=new V3(),I=new Q4();
+let shortOn=false;const SHORT='短い球！ 前へ';
 function effects(dt){
   if(foe.f.flame&&foe.f.root.visible&&foe.f.mode!=='lose'&&Math.random()<dt*9)sparks(new V3(foe.f.x+spread()*.4,rnd(.2,1.9),foe.f.z+spread()*.25),1,'#a884ff',.9); // 達人のまわりに散る火花
   ballM.position.copy(ball.p);trailP.pop();trailP.unshift(ball.held?new V3(0,-9,0):ball.p.clone());
@@ -535,8 +546,9 @@ function effects(dt){
   spk.forEach((o,i)=>{o.t-=dt;if(o.t>0){o.v.y-=5*dt;o.p.addScaledVector(o.v,dt)}spMesh.setMatrixAt(i,M.compose(o.p,I,one.setScalar(o.t>0?.022*Math.min(1,o.t*4):0)))});spMesh.instanceMatrix.needsUpdate=true;
   const over=Math.abs(ball.p.x)<TABLE.hx&&Math.abs(ball.p.z)<TABLE.hz&&ball.p.y>TABLE.y;blob.position.set(ball.p.x,(over?TABLE.y:0)+.006,ball.p.z);
   // 打つ場所とタイミングの目印
-  let show=0;if(!demo&&phase==='rally'&&ball.last===foe&&ball.live&&ball.p.z<me.f.z-.3){const pr=predict(me.f.z-.45);if(pr){show=1;const direct=pr.n===0&&!ball.leg,c=direct?'#ff4a2e':'#3fe0d0';ring.material.color.set(c);
-      ring.position.set(pr.x,pr.y,me.f.z-.45);ring.quaternion.copy(camera.quaternion);ring.scale.setScalar(.06+Math.min(.09,pr.t/level.time*.15))}}
+  let show=0,short=false;if(!demo&&phase==='rally'&&ball.last===foe&&ball.live&&ball.p.z<me.f.z-.3){const pr=meet(me.f.z-.45);if(pr){show=1;short=!!pr.z&&me.f.z-pr.z>.45+level.slack;const direct=pr.n===0&&!ball.leg,c=direct?'#ff4a2e':'#3fe0d0';ring.material.color.set(c);
+      ring.position.set(pr.x,pr.y,pr.z||me.f.z-.45);ring.quaternion.copy(camera.quaternion);ring.scale.setScalar(.06+Math.min(.09,pr.t/level.time*.15))}}
+  if(short!==shortOn&&(!short||noteT<=0)){shortOn=short;if(short)note(SHORT);else if($('note').textContent===SHORT)note('')}
   ring.material.opacity=show*(level.feint?.4:.8);}
 
 /* ========== 体育館 ========== */
