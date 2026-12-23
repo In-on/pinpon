@@ -67,6 +67,7 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
 .lv .who{font-size:14px;font-weight:900;line-height:1.3;margin-top:3px}
 .lv .txt{font-size:12px;line-height:1.35;color:#46536e}
 .lv .rec{margin-top:auto;padding-top:5px;font-size:12px;font-weight:900;color:#9a3c06}
+.lv .shut{background:#a9b4c9;cursor:default;transform:none!important}.lv .shut::after{opacity:.45}.lv .shut svg{width:32px;height:32px;margin-top:6px;fill:#10203f;stroke:none}.lv .shut path{fill:none;stroke:#10203f;stroke-width:3.4}.lv .shut .rec{color:#10203f;line-height:1.3}
 .lv .rec b{font:400 19px/1 var(--disp)}
 #how{margin:14px 0 0;padding:12px 0 0;border-top:3px solid var(--line);list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
 #how li{display:grid;grid-template-columns:30px 1fr;gap:8px;font-size:12.5px;line-height:1.4;color:#dfe8f8}
@@ -164,7 +165,7 @@ const LEVELS={
   hard:{label:'むずかしい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,feint:true,smashSec:.52,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
     before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
     time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.03,block:.84,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,wait:.43,assist:0,assistR:0},
-  master:{label:'達人',name:'覚醒審判',desc:'真の力に目覚めた最強の相手',hair:'Hair_C',hairC:'#e9ecff',shirt:'#ffffff',trim:'#0c0a14',shorts:'#0c0a14',shoe:'#0c0a14',skin:'#b97f5c',awake:true,flame:true,size:1.08,feint:true,
+  master:{label:'達人',name:'覚醒審判',desc:'真の力に目覚めた最強の相手',hair:'Hair_C',hairC:'#e9ecff',shirt:'#ffffff',trim:'#0c0a14',shorts:'#0c0a14',shoe:'#0c0a14',skin:'#b97f5c',awake:true,flame:true,size:1.08,feint:true,need:'hard',
     time:1.05,move:4.1,delay:.07,whiff:.015,fault:.02,smash:.55,dodge:.03,block:.90,q:.95,aimErr:.07,wide:.70,wander:.85, reach:.60,home:1,slack:.42,win:.28,smashSec:.44,wait:.43,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
@@ -490,14 +491,17 @@ function flashNote(t){note(t);noteT=.7}
 function warn(on){warned=on;$('warn').classList.toggle('on',on);if(on){note('よけろ！ または打ち返せ！');snd.alarm()}else if($('note').textContent.startsWith('よけろ'))note('')}
 function pop(s,d){const e=document.createElement('div');e.className='pop';e.textContent='-'+d;const p=new V3(s.f.x,1.75,s.f.z).project(camera);e.style.left=clamp((p.x+1)/2*W,40,W-40)+'px';e.style.top=clamp((1-p.y)/2*H,110,H-60)+'px';$('pops').append(e);setTimeout(()=>e.remove(),1000)}
 const load=k=>{try{return JSON.parse(localStorage[k]||'{}')||{}}catch{return{}}};
+const beaten={},locked=L=>!!L.need&&!beaten[L.need]&&!load('hitoate-best')[L.need]; // 勝った記録がある相手の次だけ解放
 function finish(){ // 自己ベスト(残り体力。同じなら速いほう)はタイトルのカードに出す
-  phase='done';const w=foe.hp<=0,hp=me.hp,time=Math.floor(stats.time),all=load('hitoate-best'),old=all[lastLevel];
+  phase='done';const w=foe.hp<=0,hp=me.hp,time=Math.floor(stats.time),all=load('hitoate-best'),old=all[lastLevel],shut=Object.values(LEVELS).filter(locked);if(w)beaten[lastLevel]=true;const opened=shut.filter(L=>!locked(L));
   if(w&&(!old||hp>old.hp||(hp===old.hp&&time<old.time))){all[lastLevel]={hp,time};try{localStorage['hitoate-best']=JSON.stringify(all)}catch{}}
-  $('ovT').textContent=w?'勝利！':'敗北…';$('ovS').textContent=`${level.label}・${level.name}戦\n自分の残り体力 ${hp}`;$('over').hidden=false;$('hud').hidden=true}
+  $('ovT').textContent=w?'勝利！':'敗北…';$('ovS').textContent=`${level.label}・${level.name}戦\n自分の残り体力 ${hp}`+opened.map(L=>`\n「${L.label}」が解放された！`).join('');$('over').hidden=false;$('hud').hidden=true}
 function menuButtons(){const best=load('hitoate-best');
   $('lv').replaceChildren(...Object.entries(LEVELS).map(([k,L],i)=>{const b=document.createElement('button');b.id='lv-'+k;b.style.cssText=['--b:#27c7b8','--b:#ff7a2f','--b:#6a2cf0'][i];
     const el=(tag,c,t)=>{const e=document.createElement(tag);e.className=c;e.textContent=t;b.append(e);return e};
-    el('strong','',L.label);el('span','who',L.menu||L.name);el('span','txt',L.desc);
+    el('strong','',L.label);
+    if(locked(L)){b.className='shut';b.disabled=true;b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M9 14v-4a6 6 0 0 1 12 0v4"/><rect x="5" y="14" width="20" height="13" rx="2"/></svg>');el('span','rec',`「${LEVELS[L.need].label}」に勝つと解放`);return b}
+    el('span','who',L.menu||L.name);el('span','txt',L.desc);
     const r=el('span','rec',best[k]?'最高 残り':'記録なし');if(best[k]){const n=document.createElement('b');n.textContent=Number(best[k].hp);r.append(n)}
     b.onclick=b.onpointerup=()=>{if(!demo)return;snd.on();try{begin(k)}catch(e){console.error(e);$('loadT').hidden=false;$('loadT').textContent='開始できませんでした: '+e.message;begin(null)}};return b}))}
 
