@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="スマッシュを相手の体に当てて体力を削れ。覚醒した審判を倒せるか？ スマホですぐ遊べる3D卓球ゲーム。">
 <meta name="twitter:image" content="https://in-on.github.io/pinpon/share.png">
 <meta name="apple-mobile-web-app-title" content="人当てピンポン">
-<meta name="claude:search" content="人当てピンポンは、相手の体に球を当てて体力を減らす一人称視点の3D卓球ゲーム。左のスティックで動き、右側をスワイプしてラケットを振る。ふつう・むずかしい・達人の3人の対戦相手がいる。木の床の静かな体育館を舞台にした、写実的な見た目のスマホとパソコン向けのブラウザゲーム。table tennis, ping pong, dodgeball.">
+<meta name="claude:search" content="人当てピンポンは、相手の体に球を当てて体力を減らす一人称視点の3D卓球ゲーム。左のスティックで動き、右側をスワイプしてラケットを振る。ふつう・むずかしい・達人・鬼の4人の対戦相手がいる。木の床の静かな体育館を舞台にした、写実的な見た目のスマホとパソコン向けのブラウザゲーム。table tennis, ping pong, dodgeball.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -78,7 +78,8 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
 @keyframes pp{from{transform:translateY(-.42em)}to{transform:translateY(.16em) scale(1.08,.92)}}
 .table{position:relative;width:min(560px,100%);background:var(--felt);border:solid var(--line);border-width:4px 4px 0;padding:16px 14px 18px;box-shadow:0 -14px 50px #0008}
 .lead{margin:0 0 10px;font-size:15px;font-weight:900}
-.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(orientation:portrait){.lv{grid-template-columns:1fr 1fr}.lv button{min-height:98px!important}}
 .lv button{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:124px;padding:10px 10px 9px;border-radius:4px;background:var(--line);color:#10203f;overflow:hidden;transition:transform .14s,background .14s}
 .lv button::after{content:"";position:absolute;right:-18px;top:-18px;width:46px;height:46px;border-radius:50%;background:var(--b)}
 .lv button:hover{transform:translateY(-4px)}.lv button:active{transform:translateY(1px);background:#ffe3cd}
@@ -186,8 +187,10 @@ const LEVELS={
   hard:{label:'むずかしい',name:'審判',menu:'ふつうの人',desc:'どこにでもいる人。のはずが…',hair:'Hair_C',hairC:'#2b2623',shirt:'#ffffff',stripes:true,feint:true,smashSec:.52,trim:'#141416',shorts:'#141416',shoe:'#1b1b1d',skin:'#c98f68',
     before:{hair:'Hair_B',hairC:'#1d1714',shirt:'#9fb0b8',trim:'#8b9ba3',shorts:'#4a5560',skin:'#e6b797'},
     time:.98,move:3.5,delay:.10,whiff:.03,fault:.03,smash:.42,dodge:.03,block:.84,q:.92,aimErr:.1,wide:.68,wander:.75, reach:.60,home:1,slack:.42,win:.30,wait:.43,assist:0,assistR:0},
-  master:{label:'達人',name:'覚醒審判',desc:'真の力に目覚めた最強の相手',hair:'Hair_C',hairC:'#e9ecff',shirt:'#ffffff',trim:'#0c0a14',shorts:'#0c0a14',shoe:'#0c0a14',skin:'#b97f5c',awake:true,flame:true,size:1.08,feint:true,need:'hard',
-    time:1.05,move:4.1,delay:.07,whiff:.015,fault:.02,smash:.55,dodge:.03,block:.90,q:.95,aimErr:.07,wide:.70,wander:.85, reach:.60,home:1,slack:.42,win:.28,smashSec:.44,wait:.43,assist:0,assistR:0}
+  master:{label:'達人',name:'覚醒審判',desc:'真の力に目覚めた審判',hair:'Hair_C',hairC:'#e9ecff',shirt:'#ffffff',trim:'#0c0a14',shorts:'#0c0a14',shoe:'#0c0a14',skin:'#b97f5c',awake:true,flame:true,size:1.08,feint:true,need:'hard',
+    time:1.05,move:4.1,delay:.07,whiff:.015,fault:.02,smash:.55,dodge:.03,block:.90,q:.95,aimErr:.07,wide:.70,wander:.85, reach:.60,home:1,slack:.42,win:.28,smashSec:.44,wait:.43,assist:0,assistR:0},
+  oni:{label:'鬼',name:'鬼神',desc:'紫の煙とともに現れた怪物',hair:'Hair_C',hairC:'#17101c',shirt:'#1a0f1f',trim:'#d8a53a',shorts:'#ffffff',shoe:'#1a0f1f',skin:'#a81f26',oni:true,flame:true,size:1.14,feint:true,need:'master',
+    time:1.12,move:4.8,delay:.04,whiff:.006,fault:.01,smash:.68,dodge:.03,block:.94,q:.98,aimErr:.05,wide:.72,wander:.9, reach:.60,home:1,slack:.42,win:.27,smashSec:.38,wait:.43,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
 const R=.028, G=9.8, TABLE={y:.76,hx:.7625,hz:1.37,net:.9125,nx:.915}, COURT={x:3.5,z:5.2};
@@ -205,7 +208,7 @@ const camera=new THREE.PerspectiveCamera(45,1,.04,60);
 const sun=new THREE.DirectionalLight('#fff6e6',1.9); sun.position.set(-1.1,8,1.3); sun.castShadow=true;
 sun.shadow.mapSize.set(PHONE?1024:2048,PHONE?1024:2048); Object.assign(sun.shadow.camera,{left:-4,right:4,top:5,bottom:-5,near:3,far:10}); sun.shadow.radius=5; sun.shadow.bias=-.0004; sun.shadow.normalBias=.015;
 scene.add(sun);
-scene.add(new THREE.HemisphereLight('#fff8ec','#d9b184',.85)); // 壁と床からの照り返し
+const hemi=new THREE.HemisphereLight('#fff8ec','#d9b184',.85);scene.add(hemi); // 壁と床からの照り返し
 const fill=new THREE.DirectionalLight('#fff3e2',.75);fill.position.set(1.5,3.2,7);scene.add(fill);
 let W=1,H=1;
 function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);camera.aspect=W/H;
@@ -236,6 +239,9 @@ let stripeT;function stripeTex(){ // 審判の白黒の縦じま
 let awakeT;function awakeTex(){ // 覚醒後: 黒地に光る紫の縦じま
   if(!awakeT){awakeT=canvasTex(64,8,g=>{g.fillStyle='#08070d';g.fillRect(0,0,64,8);g.fillStyle='#8f5bff';g.fillRect(0,0,9,8);g.fillStyle='#e4d8ff';g.fillRect(3,0,3,8)});awakeT.wrapS=awakeT.wrapT=THREE.RepeatWrapping;awakeT.repeat.set(.7,.7)}return awakeT}
 const GLOW={Hair:'#3a2c86',EyeDark:'#ff2fd0',EyeWhite:'#a03cff',Shirt:'#8a5cff',Trim:'#2a1266'};
+const GLOW_ONI={EyeDark:'#ffb300',EyeWhite:'#ff5a00',Skin:'#2a0203',Trim:'#3a2200'};
+let tigerT;function tigerTex(){ // 鬼の虎がら
+  if(!tigerT){tigerT=canvasTex(128,128,g=>{g.fillStyle='#d99a1c';g.fillRect(0,0,128,128);g.fillStyle='#140c0a';for(let i=0;i<4;i++)for(const[x,d]of[[0,1],[128,-1]])for(const o of[-128,0,128]){const y=i*32+(d<0?16:0)+o;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+d*40,y+2,x+d*78,y+15);g.quadraticCurveTo(x+d*36,y+16,x,y+15);g.fill()}});tigerT.wrapS=tigerT.wrapT=THREE.RepeatWrapping;tigerT.repeat.set(.32,.32)}return tigerT}
 const BULK={chest:.026,spine:.010,neck:.014,upperArm:.026,foreArm:.017,thigh:.014,shin:.008};let bulkG;
 function bulkUp(full){ // 筋肉をつける: 胸と腕の表面を外へふくらませる
   if(!bulkG){bulkG=new Map();const ms=full.filter(o=>o.isSkinnedMesh&&!/^Hair|^Headband/.test(o.name)&&!/^Hair/.test(o.parent.name)),sum=new Map(),key=(p,i)=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(4)).join();
@@ -245,7 +251,7 @@ function bulkUp(full){ // 筋肉をつける: 胸と腕の表面を外へふく�
         va.copy(sum.get(key(p,i))).normalize().multiplyScalar(d);a.set([p.getX(i)+va.x,p.getY(i)+va.y,p.getZ(i)+va.z],i*3)}
       g.setAttribute('position',new THREE.BufferAttribute(a,3));bulkG.set(o.geometry,g)}}
   for(const o of full)if(bulkG.has(o.geometry))o.geometry=bulkG.get(o.geometry)}
-let flameG;function makeFlame(){ // 体を包む、ゆらめくオーラ
+let flameG;function makeFlame(a='.30,.10,1.',b='.85,.70,1.'){ // 体を包む、ゆらめくオーラ
   flameG??=new THREE.LatheGeometry([[.30,0],[.44,.25],[.50,.7],[.50,1.2],[.42,1.7],[.24,2.15],[.06,2.45]].map(p=>new THREE.Vector2(...p)),40);
   const m=new THREE.Mesh(flameG,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},k:{value:0}},
     vertexShader:`varying vec2 u;varying float e;uniform float t;void main(){u=uv;vec3 p=position;p.xz*=1.12+(.10*sin(p.y*7.-t*9.+uv.x*12.566)+.07*sin(p.y*15.-t*14.+uv.x*31.416))*(.3+uv.y);vec4 v=modelViewMatrix*vec4(p,1.);e=1.-abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz)));gl_Position=projectionMatrix*v;}`,
@@ -253,7 +259,7 @@ let flameG;function makeFlame(){ // 体を包む、ゆらめくオーラ
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,12.),b=mod(i.x+1.,12.);return mix(mix(h(vec2(a,i.y)),h(vec2(b,i.y)),f.x),mix(h(vec2(a,i.y+1.)),h(vec2(b,i.y+1.)),f.x),f.y);}
       void main(){float f=n(vec2(u.x*12.,u.y*3.-t*2.6))*.65+n(vec2(u.x*12.,u.y*8.-t*5.))*.35;float a=smoothstep(.40+u.y*.30,.95,f+.20)*(.16+1.5*e)*smoothstep(1.,.45,e)*smoothstep(0.,.08,u.y)*smoothstep(1.,.55,u.y);
-      gl_FragColor=vec4(mix(vec3(.30,.10,1.),vec3(.85,.70,1.),smoothstep(.5,1.,a)),1.)*a*k;gl_FragColor.a=1.;}`}));
+      gl_FragColor=vec4(mix(vec3(${a}),vec3(${b}),smoothstep(.5,1.,a)),1.)*a*k;gl_FragColor.a=1.;}`}));
   m.renderOrder=6;m.frustumCulled=false;return m}
 class Fighter{
   constructor(src,racket,look,facing){
@@ -269,12 +275,12 @@ class Fighter{
     this.model.traverse(o=>{
       if(/^Hair_/.test(o.name))o.visible=o.name===look.hair; if(o.name==='Headband')o.visible=!!look.band;
       if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const k=o.material.name;
-        if(!made[k]){made[k]=o.material.clone();if(col[k])made[k].color.set(col[k]);made[k].emissive.set('#000');surface(made[k]);if(look.awake&&GLOW[k]){const e=new THREE.Color(GLOW[k]);made[k].userData.glow=e;if(k==='Shirt'){made[k].map=made[k].emissiveMap=awakeTex()}if(/^Eye/.test(k)){made[k].color.set('#1a0626');e.multiplyScalar(2.2)}}if(k==='Shirt'&&look.stripes){made[k].map=stripeTex();made[k].needsUpdate=true}this.mats.push(made[k])}o.material=made[k];this.full.push(o)}});
+        if(!made[k]){made[k]=o.material.clone();if(col[k])made[k].color.set(col[k]);made[k].emissive.set('#000');surface(made[k]);const GL=look.awake?GLOW:look.oni?GLOW_ONI:null;if(look.oni&&k==='Shorts')made[k].map=tigerTex();if(GL&&GL[k]){const e=new THREE.Color(GL[k]);made[k].userData.glow=e;if(k==='Shirt'){made[k].map=made[k].emissiveMap=awakeTex()}if(/^Eye/.test(k)){made[k].color.set('#1a0626');e.multiplyScalar(2.2)}}if(k==='Shirt'&&look.stripes){made[k].map=stripeTex();made[k].needsUpdate=true}this.mats.push(made[k])}o.material=made[k];this.full.push(o)}});
     this.racket=racket.clone(); this.racket.traverse(o=>{if(o.isMesh)o.castShadow=true}); this.root.add(this.racket);
     this.aura=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),new THREE.MeshBasicMaterial({color:'#ff3a20',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); this.root.add(this.aura);
     if(look.stripes){const w=new THREE.Mesh(new THREE.SphereGeometry(.022,14,10),new THREE.MeshStandardMaterial({color:'#e8c23a',metalness:.8,roughness:.3}));w.scale.set(1,.8,1.3);this.root.add(w);w.position.copy(this.cp.chest).add(new V3(0,.02,.17));this.root.updateMatrixWorld(true);this.bones.chest.attach(w)}
-    if(look.awake){bulkUp(this.full);this.spikes(made.Hair)}
-    this.flame=null;this.fire=0;if(look.flame){this.flame=makeFlame();this.root.add(this.flame)}
+    if(look.awake||look.oni){bulkUp(this.full);this.spikes(made.Hair)}if(look.oni)this.horns()
+    this.flame=null;this.fire=0;if(look.flame){this.flame=look.oni?makeFlame('.75,.03,.30','1.,.45,.55'):makeFlame();this.root.add(this.flame)}
     this.size=look.size||1;this.root.scale.setScalar(this.size);
     this.turn=0;this.air=0;this.tilt=0;this.roll=0;this.push=0;this.baseY=facing>0?0:Math.PI;
     this.facing=facing; this.root.rotation.y=facing>0?0:Math.PI; // +1: 手前(+Z)を向く
@@ -287,6 +293,11 @@ class Fighter{
     for(let i=0;i<N;i++){const u=(i+.5)/N,a=i*2.39996,el=Math.acos(1-u*.86),out=Math.sin(el),fr=Math.cos(a)*out;d.set(Math.sin(a)*out,Math.cos(el),fr);p.set(c.x+d.x*z.x*.42,b.max.y-z.y*.40+d.y*z.y*.34,c.z+d.z*z.z*.42);
       if(fr>.55)d.y+=.9;d.y+=.75;d.z-=.35;d.normalize();q.setFromUnitVectors(UP,d);s.set(1,.13+.09*(1-u)+.035*Math.sin(i*5.1),1);m.setMatrixAt(i,X.compose(p,q,s))}
     m.castShadow=true;m.frustumCulled=false;this.root.add(m);this.root.updateMatrixWorld(true);this.bones.head.attach(m)}
+  horns(){ // 額から上へ反った2本の角と、口元の牙
+    const eye=new THREE.Box3();this.model.traverse(o=>{if(o.isMesh&&o.visible&&/^Eye/.test(o.material.name))eye.expandByObject(o,true)});const c=eye.getCenter(new V3()),f=eye.max.z,m=new THREE.MeshStandardMaterial({color:'#f0dcae',roughness:.38,emissive:'#3a1c04'});
+    const add=(pts,r)=>{const cv=new THREE.CatmullRomCurve3(pts),g=new THREE.TubeGeometry(cv,18,r,10,false),p=g.attributes.position;for(let i=0;i<=18;i++){const o=cv.getPointAt(i/18),k=1-(i/18)**1.4*.97;for(let j=0;j<=10;j++){const n=i*11+j;va.fromBufferAttribute(p,n).sub(o).multiplyScalar(k).add(o);p.setXYZ(n,va.x,va.y,va.z)}}g.computeVertexNormals();const h=new THREE.Mesh(g,m);h.castShadow=true;h.frustumCulled=false;this.root.add(h);this.root.updateMatrixWorld(true);this.bones.head.attach(h)};
+    for(const x of[-1,1]){add([new V3(x*.050,c.y+.055,f-.045),new V3(x*.078,c.y+.115,f-.005),new V3(x*.098,c.y+.185,f+.004),new V3(x*.092,c.y+.265,f-.028)],.021);
+      add([new V3(x*.021,c.y-.088,f-.008),new V3(x*.023,c.y-.070,f+.010),new V3(x*.021,c.y-.050,f+.012)],.0055)}}
   firstPerson(on){ // 自分の目からの視点: 体は影だけ残し、右腕とラケットだけ見せる
     if(on===this.fpOn)return;this.fpOn=on;
     if(on&&!this.arm.length)for(const o of this.full){if(!o.isSkinnedMesh||!o.visible||/^Hair|^Headband/.test(o.name)||/^Hair/.test(o.parent.name))continue;
@@ -395,7 +406,7 @@ const other=s=>s===me?foe:me;
 function swapFoe(L){if(foe){scene.remove(foe.f.root)}const f=new Fighter(G0.player,G0.racket,L,1);scene.add(f.root);foe=mkSide(f,-1);f.fire=1}
 function begin(key){
   if(intro){scene.remove(intro.v.root);intro=null;$('hud').classList.remove('cut')}
-  swing=early=null;slow=0;clearKO();demo=!key;level=LEVELS[key||'normal'];if(key)lastLevel=key;swapFoe(level);foe.ai=level;me.ai=demo?LEVELS.normal:null;me.hp=foe.hp=100;me.f.reset();me.plan=null;
+  swing=early=null;slow=0;clearKO();demo=!key;level=LEVELS[key||'normal'];if(key)lastLevel=key;swapFoe(level);mood(!demo&&!!level.oni);foe.ai=level;me.ai=demo?LEVELS.normal:null;me.hp=foe.hp=100;me.f.reset();me.plan=null;
   stats={best:0,hits:0,time:0};for(const s of[me,foe]){s.f.x=0;s.f.z=s.s*2.15;s.f.vx=s.f.vz=0}
   server=demo?foe:me;$('menu').hidden=!demo;$('hud').hidden=demo;$('over').hidden=$('pause').hidden=true;paused=false;
   $('barF').querySelector('.n').textContent=level.name;bars();toServe();if(!demo){if(level.before)startIntro();else if(level.awake)startAwake();call('試合開始',`対 ${level.awake?'審判':level.menu||level.name}`)}}
@@ -522,14 +533,15 @@ function flashNote(t){note(t);noteT=.7}
 function warn(on){warned=on;$('warn').classList.toggle('on',on);if(on){note('よけろ！ または打ち返せ！');snd.alarm()}else if($('note').textContent.startsWith('よけろ'))note('')}
 function pop(s,d){const e=document.createElement('div');e.className='pop';e.textContent='-'+d;const p=new V3(s.f.x,1.75,s.f.z).project(camera);e.style.left=clamp((p.x+1)/2*W,40,W-40)+'px';e.style.top=clamp((1-p.y)/2*H,110,H-60)+'px';$('pops').append(e);setTimeout(()=>e.remove(),1000)}
 const load=k=>{try{return JSON.parse(localStorage[k]||'{}')||{}}catch{return{}}};
-const beaten={},locked=L=>!!L.need&&!beaten[L.need]&&!load('hitoate-best')[L.need]; // 勝った記録がある相手の次だけ解放
+const ALL_OPEN=true; // 今だけ全難易度を解放中。falseに戻すと、前の相手に勝つと解放される
+const beaten={},locked=L=>!ALL_OPEN&&!!L.need&&!beaten[L.need]&&!load('hitoate-best')[L.need]; // 勝った記録がある相手の次だけ解放
 function finish(){ // 自己ベスト(残り体力。同じなら速いほう)はタイトルのカードに出す
   phase='done';const w=foe.hp<=0,hp=me.hp,time=Math.floor(stats.time),all=load('hitoate-best'),old=all[lastLevel],shut=Object.values(LEVELS).filter(locked);if(w)beaten[lastLevel]=true;const opened=shut.filter(L=>!locked(L));
   if(w&&(!old||hp>old.hp||(hp===old.hp&&time<old.time))){all[lastLevel]={hp,time};try{localStorage['hitoate-best']=JSON.stringify(all)}catch{}}
   $('ovT').textContent=w?'勝利！':'敗北…';$('ovS').textContent=`${level.label}・${level.name}戦\n自分の残り体力 ${hp}`+opened.map(L=>`\n「${L.label}」が解放された！`).join('');const post=`人当てピンポン【${level.label}】${level.name}に${w?'勝利！':'敗北…'}\n${w?`自分の残り体力 ${hp}`:`相手の残り体力 ${foe.hp}`}\n#人当てピンポン\n`;
   $('share').href='https://x.com/intent/post?text='+encodeURIComponent(post)+'&url='+encodeURIComponent('https://in-on.github.io/pinpon/');$('over').hidden=false;$('hud').hidden=true}
 function menuButtons(){const best=load('hitoate-best');
-  $('lv').replaceChildren(...Object.entries(LEVELS).map(([k,L],i)=>{const b=document.createElement('button');b.id='lv-'+k;b.style.cssText=['--b:#27c7b8','--b:#ff7a2f','--b:#6a2cf0'][i];
+  $('lv').replaceChildren(...Object.entries(LEVELS).map(([k,L],i)=>{const b=document.createElement('button');b.id='lv-'+k;b.style.cssText=['--b:#27c7b8','--b:#ff7a2f','--b:#6a2cf0','--b:#c3142d'][i];
     const el=(tag,c,t)=>{const e=document.createElement(tag);e.className=c;e.textContent=t;b.append(e);return e};
     el('strong','',L.label);
     if(locked(L)){b.className='shut';b.disabled=true;b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M9 14v-4a6 6 0 0 1 12 0v4"/><rect x="5" y="14" width="20" height="13" rx="2"/></svg>');el('span','rec',`「${LEVELS[L.need].label}」に勝つと解放`);return b}
@@ -553,10 +565,23 @@ const ballM=new THREE.Mesh(new THREE.SphereGeometry(R,20,14),new THREE.MeshStand
 const ring=new THREE.Mesh(new THREE.RingGeometry(.965,1,56),new THREE.MeshBasicMaterial({color:'#27c7b8',transparent:true,opacity:0,depthTest:false,side:THREE.DoubleSide}));ring.renderOrder=5;
 const blob=new THREE.Mesh(new THREE.CircleGeometry(.045,20),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.45,depthWrite:false}));blob.rotation.x=-Math.PI/2;
 scene.add(trail,spMesh,ballM,ring,blob);
+// 鬼: 台のまわりをゆっくり回りながら舞う、薄い紫の煙。球と相手が見えなくならないよう、台の上には流さない
+const smoke=(()=>{const S=128,v=Array.from({length:3},(_,o)=>{const n=4<<o;return{n,a:Array.from({length:(n+1)**2},()=>Math.random())}});
+  const at=(g,x,y)=>{x*=g.n;y*=g.n;const i=Math.min(g.n-1,x|0),j=Math.min(g.n-1,y|0),e=k=>k*k*(3-2*k),a=e(x-i),b=e(y-j),q=(p,r)=>g.a[r*(g.n+1)+p];return lerp(lerp(q(i,j),q(i+1,j),a),lerp(q(i,j+1),q(i+1,j+1),a),b)};
+  const tex=canvasTex(S,S,g=>{const d=g.createImageData(S,S);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const u=x/(S-1),w=y/(S-1),n=at(v[0],u,w)*.55+at(v[1],u,w)*.3+at(v[2],u,w)*.15,e=clamp(1-Math.hypot(u-.5,w-.5)*2,0,1),a=clamp((n-.25)*2.3,0,1)*e*(2-e)*Math.min(1,e*2.2),i=(y*S+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=255;d.data[i+3]=a*255}g.putImageData(d,0,0)});
+  const N=PHONE?26:38,g=new THREE.InstancedBufferGeometry(),b=new THREE.PlaneGeometry(1,1);g.index=b.index;g.attributes.position=b.attributes.position;g.attributes.uv=b.attributes.uv;g.instanceCount=N;const A=new Float32Array(N*4),B=new Float32Array(N*4);
+  for(let i=0;i<N;i++){const low=i%3===0;A.set([i*2.39996,rnd(3.9,6.2),low?rnd(.4,.9):rnd(1.1,3.8),rnd(3.8,5.6)],i*4);B.set([rnd(.05,.11),rnd(6.28),rnd(-.12,.12),low?rnd(.55,.75):rnd(.36,.6)],i*4)}
+  g.setAttribute('a',new THREE.InstancedBufferAttribute(A,4));g.setAttribute('b',new THREE.InstancedBufferAttribute(B,4));
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},k:{value:0},m:{value:tex}},
+    vertexShader:`attribute vec4 a,b;uniform float t;varying vec2 u;varying float o,h;void main(){u=uv;float n=a.x+t*b.x;vec3 c=vec3(sin(n)*a.y,a.z+.35*sin(t*.35+b.y),cos(n)*a.y*1.7);float r=b.y+t*b.z,s=sin(r),q=cos(r);vec2 p=mat2(q,s,-s,q)*position.xy*a.w*(1.+.12*sin(t*.5+b.y));vec4 v=viewMatrix*vec4(c,1.);v.xy+=p;o=b.w*smoothstep(1.2,3.6,-v.z);h=c.y+p.y;gl_Position=projectionMatrix*v;}`,
+    fragmentShader:`uniform sampler2D m;uniform float k;varying vec2 u;varying float o,h;void main(){float a=texture2D(m,u).a*o*k*smoothstep(0.,.55,h);gl_FragColor=vec4(mix(vec3(.52,.30,.82),vec3(.80,.66,1.),u.y),a);}`}));
+  m.frustumCulled=false;m.renderOrder=4;m.visible=false;m.layers.set(1);camera.layers.enable(1);scene.add(m);return m})(); // 層1: 床の映り込みには描かず、軽くする
+function mood(on){smoke.visible=on;smoke.material.uniforms.k.value=0;sun.color.set(on?'#d9c2ff':'#fff6e6');sun.intensity=on?1.5:1.9;hemi.color.set(on?'#cdb0ff':'#fff8ec');hemi.groundColor.set(on?'#7d5a9c':'#d9b184');scene.environmentIntensity=on?.72:.95}
 const M=new THREE.Matrix4(),one=new V3(),I=new Q4();
 let shortOn=false;const SHORT='短い球！ 前へ';
 function effects(dt){
-  if(foe.f.flame&&foe.f.root.visible&&foe.f.mode!=='lose'&&Math.random()<dt*9)sparks(new V3(foe.f.x+spread()*.4,rnd(.2,1.9),foe.f.z+spread()*.25),1,'#a884ff',.9); // 達人のまわりに散る火花
+  if(foe.f.flame&&foe.f.root.visible&&foe.f.mode!=='lose'&&Math.random()<dt*9)sparks(new V3(foe.f.x+spread()*.4,rnd(.2,1.9),foe.f.z+spread()*.25),1,level.oni?'#ff5468':'#a884ff',.9); // 達人と鬼のまわりに散る火花
+  if(smoke.visible){const u=smoke.material.uniforms;u.t.value=(u.t.value+dt)%6000;u.k.value=damp(u.k.value,1,1.4,dt)}
   ballM.position.copy(ball.p);trailP.pop();trailP.unshift(ball.held?new V3(0,-9,0):ball.p.clone());
   const hot=ball.spin==='smash'&&!ball.held;trail.material.color.set(hot?'#ff5a36':'#ffffff');trail.material.opacity=hot?.5:.2;
   trailP.forEach((p,i)=>trail.setMatrixAt(i,M.compose(p,I,one.setScalar(R*(hot?1.25:.85)*(1-i/trailN)))));trail.instanceMatrix.needsUpdate=true;
@@ -692,7 +717,7 @@ function update(dt){
   for(const s of[me,foe]){s.f.look.copy(phase==='intro'&&s===foe?(intro.n<3&&!intro.awake?intro.v.root:me.f.root).position:ball.p);if(phase==='intro'&&s===foe)s.f.look.y=1.4;s.f.hold=(phase==='serve'||phase==='intro')&&server===s;s.f.update(dt)}
 }
 let jolt=0;const cp=new V3(0,3,6),cl=new V3(0,1,0);let menuA=0;
-function view(dt){const port=W<H;koZoom=ko?damp(koZoom,1,3.2,dt):0;renderer.toneMappingExposure=damp(renderer.toneMappingExposure,phase==='intro'&&intro.awake&&intro.n===1?.36:level.awake&&!demo?.76:.86,4,dt);
+function view(dt){const port=W<H;koZoom=ko?damp(koZoom,1,3.2,dt):0;renderer.toneMappingExposure=damp(renderer.toneMappingExposure,phase==='intro'&&intro.awake&&intro.n===1?.36:(level.awake||level.oni)&&!demo?.76:.86,4,dt);
   const ended=phase==='done'||(phase==='over'&&timer<1);me.f.firstPerson(!demo&&!ended);aos.forEach((m,i)=>{const f=i?foe.f:me.f;m.position.x=f.x;m.position.z=f.z});const cut=phase==='intro';zoom=demo||ended?0:damp(zoom,cut&&intro.t>1.2?1:0,cut?5:7,dt);fov(demo?(port?58:42):ended?(port?56:42):lerp(lerp(port?76:64,port?60:48,zoom),port?40:30,koZoom));
   if(demo){menuA+=dt*.16;const a=.62+Math.sin(menuA)*.28,r=port?6.2:5.4;cp.set(Math.sin(a)*r,2.15,Math.cos(a)*r);cl.set(0,port?-.55:.9,0);camera.position.copy(cp);camera.lookAt(cl);if(!port){camera.setViewOffset(W,H,-W*.20,0,W,H)}else camera.clearViewOffset();return}
   camera.clearViewOffset();const f=me.f;
