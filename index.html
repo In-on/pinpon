@@ -205,7 +205,7 @@ const LEVELS={
   master:{label:'達人',name:'覚醒審判',desc:'真の力に目覚めた審判',hair:'Hair_C',hairC:'#e9ecff',shirt:'#ffffff',trim:'#0c0a14',shorts:'#0c0a14',shoe:'#0c0a14',skin:'#b97f5c',awake:true,flame:true,size:1.08,feint:true,need:'hard',
     time:1.05,move:4.1,delay:.07,whiff:.015,fault:.02,smash:.55,dodge:.03,block:.93,q:.95,aimErr:.07,wide:.70,wander:.85, reach:.60,home:1,slack:.42,win:.28,smashSec:.44,wait:.43,assist:0,assistR:0},
   oni:{label:'鬼',name:'鬼神',desc:'紫の煙とともに現れた怪物',hair:'Hair_C',hairC:'#17101c',shirt:'#1a0f1f',trim:'#d8a53a',shorts:'#ffffff',shoe:'#1a0f1f',skin:'#a81f26',oni:true,flame:true,size:1.14,feint:true,need:'master',
-    time:1.12,move:4.8,delay:.04,whiff:.006,fault:.01,smash:.68,dodge:.03,block:.94,q:.98,aimErr:.05,wide:.72,wander:.9, reach:.60,home:1,slack:.42,win:.27,smashSec:.38,track:70,wait:.43,assist:0,assistR:0}
+    time:1.12,move:4.8,delay:.04,whiff:.006,fault:.01,smash:.68,dodge:.03,block:.94,q:.98,aimErr:.05,wide:.72,wander:.9, reach:.60,home:1,slack:.42,win:.27,smashSec:.38,track:70,stray:.10,wait:.43,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
 const R=.028, G=9.8, TABLE={y:.76,hx:.7625,hz:1.37,net:.9125,nx:.915}, COURT={x:3.5,z:5.2};
@@ -457,9 +457,9 @@ function serve(side,tx=spread()*.5,pw=.4){
   const f=side.f,s=side.s;f.strike(ball.p,false);ball.spin='drive';const mid=new V3(lerp(ball.p.x,tx,.35),TABLE.y+R,s*.95);mid.x=clamp(mid.x,-.66,.66);
   ball.v.copy(solve(ball.p,mid,.25));ball.leg=1;ball.next=p=>overNet(p,new V3(tx,TABLE.y+R,-s*(.75+pw*.3)),.62-pw*.1);phase='rally';note('');snd.hit(.5);launch(side)}
 function shoot(side,kind,tx,q,pw=.5,fault=false,exact=false){
-  const f=side.f,o=other(side),s=side.s,e=exact?0:1-q;ball.leg=0;ball.g=1;ball.spin=kind==='tap'?'drive':kind;let v;
+  const f=side.f,o=other(side),s=side.s,e=exact?0:1-q;ball.leg=0;ball.g=1;ball.spin=kind==='tap'?'drive':kind;ball.stray=side===foe&&!demo&&Math.random()<(level.stray||0)?(Math.abs(o.f.vx)>.3?-Math.sign(o.f.vx):o.f.x>0?-1:1):0;let v; // stray: まれに追わず、体の横を抜けてアウトになるスマッシュ
   if(kind==='tap')v=safeShot(ball.p,tx,s);
-  else if(kind==='smash'){const t=new V3(tx+spread()*e*.38,1.12+spread()*e*.22,o.f.z);const d=t.distanceTo(ball.p);const sec=side===foe&&!demo&&level.smashSec;if(sec){const T=sec*level.time/.93;let ok=false;if(ball.p.y>.82)for(const g of[.3,.5,.75,1]){ball.g=g;v=solve(ball.p,t,T);v.y-=.5*G*(1-g)*T;const n=-ball.p.z/v.z;if(ball.p.y+v.y*n-.5*G*g*n*n>TABLE.net+.07){ok=true;break}}
+  else if(kind==='smash'){const t=new V3(ball.stray?o.f.x+ball.stray*rnd(1.35,1.6):tx+spread()*e*.38,1.12+spread()*e*.22,o.f.z);const d=t.distanceTo(ball.p);const sec=side===foe&&!demo&&level.smashSec;if(sec){const T=sec*level.time/.93;let ok=false;if(ball.p.y>.82)for(const g of[.3,.5,.75,1]){ball.g=g;v=solve(ball.p,t,T);v.y-=.5*G*(1-g)*T;const n=-ball.p.z/v.z;if(ball.p.y+v.y*n-.5*G*g*n*n>TABLE.net+.07){ok=true;break}}
       if(!ok)return shoot(side,'drive',clamp(tx,-.6,.6),q,pw,fault)} // 体に届くまでの秒数を決め、山なりにならないよう重力を弱める
     else v=overNet(ball.p,t,d/(9+2.2*q),.03)}
   else if(kind==='cut')v=overNet(ball.p,new V3(clamp(tx,-.6,.6)+spread()*e*.12,TABLE.y+R,-s*(.42+e*.2)),.80,.04);
@@ -525,8 +525,9 @@ function point(loser,dmg,title,sub,body=false){
   loser.hp=Math.max(0,loser.hp-dmg);if(body&&loser===foe)stats.hits++;bars();pop(loser,dmg);call(title,sub);server=other(server);
   if(loser.hp<=0){phase='over';timer=1.7;loser.f.mode='lose';other(loser).f.mode='win';if(body&&loser===foe&&ball.spin==='smash')startKO()}}
 function fault(why){point(ball.last,DMG.out,why,ball.last===me?'あなたのミス':'相手のミス')}
-function chase(h){ // 鬼のスマッシュは、どこへよけても体を追いかける。止めるには打ち返すしかない
+function chase(h){ // 鬼のスマッシュは、よけても体を追いかける。まれに(level.stray の割合で)追わずにアウトになる
   if(demo||!level.track||!ball.live||ball.last!==foe||ball.spin!=='smash')return;const f=me.f,t=(f.z-ball.p.z)/ball.v.z;if(!(t>.01))return;
+  if(ball.stray){const m=(ball.p.x+ball.v.x*t-f.x-f.vx*t*.5)*ball.stray;if(m<.9)ball.v.x+=ball.stray*Math.min((.9-m)/t,level.track*h);return} // 自分から近づいても当たらない
   ball.v.x+=clamp((f.x+f.vx*t*.5-ball.p.x)/t-ball.v.x,-level.track*h,level.track*h)}
 function homing(h){ // 自分のスマッシュが相手の近く(左右1m以内)を通るとき、体のほうへ曲げる
   if(demo||!ball.live||ball.last!==me||ball.spin!=='smash'||ball.n||ball.p.z>.5)return;const f=foe.f,t=(f.z-ball.p.z)/ball.v.z;if(!(t>.01))return;
@@ -548,7 +549,7 @@ function bars(){for(const[id,s]of[['barM',me],['barF',foe]]){const e=$(id);e.que
 function call(t,s=''){const e=$('call');e.textContent=t;const m=document.createElement('small');m.textContent=s;e.append(m);e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
 let noteT=0;function note(t){$('note').textContent=t||$('note').textContent;$('note').classList.toggle('on',!!t);noteT=0}
 function flashNote(t){note(t);noteT=.7}
-function warn(on){warned=on;$('warn').classList.toggle('on',on);if(on){note(level.track?'追ってくる！ 打ち返せ！':'よけろ！ または打ち返せ！');snd.alarm()}else if($('note').textContent.match(/^(よけろ|追って)/))note('')}
+function warn(on){warned=on;$('warn').classList.toggle('on',on);if(on){note(level.track?'':'よけろ！ または打ち返せ！');snd.alarm()}else if($('note').textContent.startsWith('よけろ'))note('')}
 function pop(s,d){const e=document.createElement('div');e.className='pop';e.textContent='-'+d;const p=new V3(s.f.x,1.75,s.f.z).project(camera);e.style.left=clamp((p.x+1)/2*W,40,W-40)+'px';e.style.top=clamp((1-p.y)/2*H,110,H-60)+'px';$('pops').append(e);setTimeout(()=>e.remove(),1000)}
 const load=k=>{try{return JSON.parse(localStorage[k]||'{}')||{}}catch{return{}}};
 const OPEN_NOW=['達人']; // 今だけ最初から遊べる難易度。空にすると、前の相手に勝つと解放される
