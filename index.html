@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 // いつも最新版で遊べるようにする。VER は publish.py が公開のたびに書きかえ、version.json の値と違えば読み直す
-window.VER='20261224174243';
+window.VER='20261224182908';
 (function(){
   var next=null,busy=false;
   function idle(){return !window.READY||!window.playing||!window.playing()} // 試合中は読み直さず、終わるまで待つ
@@ -227,7 +227,7 @@ const LEVELS={
   master:{label:'達人',name:'覚醒審判',desc:'真の力に目覚めた審判',hair:'Hair_C',hairC:'#e9ecff',shirt:'#ffffff',trim:'#0c0a14',shorts:'#0c0a14',shoe:'#0c0a14',skin:'#b97f5c',awake:true,flame:true,size:1.08,feint:true,need:'hard',
     time:1.05,move:4.1,delay:.07,whiff:.015,fault:.02,smash:.55,dodge:.03,block:.93,q:.95,aimErr:.07,wide:.70,wander:.85, reach:.60,home:1,slack:.42,win:.28,smashSec:.44,wait:.43,assist:0,assistR:0},
   oni:{label:'鬼',name:'鬼神',desc:'紫の煙とともに現れた怪物',hair:'Hair_C',hairC:'#17101c',shirt:'#1a0f1f',trim:'#d8a53a',shorts:'#ffffff',shoe:'#1a0f1f',skin:'#a81f26',oni:true,flame:true,size:1.14,feint:true,need:'master',
-    time:1.12,move:4.8,delay:.04,whiff:.006,fault:.01,smash:.60,dodge:0,block:.97,q:.98,aimErr:.05,wide:.72,wander:.9, reach:.60,home:1,slack:.42,win:.27,smashSec:.38,track:70,stray:.01,wait:.43,assist:0,assistR:0}
+    time:1.12,move:4.8,delay:.04,whiff:.006,fault:.01,smash:.60,dodge:0,block:.97,q:.98,aimErr:.05,wide:.72,wander:.9, reach:.60,home:1,slack:.42,win:.27,smashSec:.40,track:70,stray:.01,wait:.43,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
 const R=.028, G=9.8, TABLE={y:.76,hx:.7625,hz:1.37,net:.9125,nx:.915}, COURT={x:3.5,z:5.2};
