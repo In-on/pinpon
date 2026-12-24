@@ -2,6 +2,28 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script>
+// いつも最新版で遊べるようにする。VER は publish.py が公開のたびに書きかえ、version.json の値と違えば読み直す
+window.VER='20261224172755';
+(function(){
+  var next=null,busy=false;
+  function idle(){return !window.READY||!window.playing||!window.playing()} // 試合中は読み直さず、終わるまで待つ
+  function go(){
+    if(!next||!idle())return false;
+    if(location.search.indexOf('v='+next)>=0&&performance.now()<60000)return false; // 新しい版を頼んだのにまだ届いていない。くり返さず、1分後にまた試す
+    var t=document.getElementById('loadT');if(t){t.hidden=false;t.textContent='最新版に更新しています'}
+    try{fetch(location.pathname,{cache:'reload'}).catch(function(){})}catch(e){} // 残っている古いページも入れかえる
+    location.replace(location.pathname+'?v='+next+'&t='+Date.now());return true}
+  function check(){
+    if(window.VER==='dev'||busy)return;busy=true;
+    fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){busy=false;if(j&&j.v&&j.v!==window.VER){next=j.v;go()}else next=null}).catch(function(){busy=false})}
+  window.applyUpdate=go;
+  if(location.search.indexOf('v='+window.VER)>=0)try{history.replaceState(null,'',location.pathname)}catch(e){}
+  check();
+  addEventListener('pageshow',function(e){if(e.persisted)check()});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+  setInterval(function(){if(!document.hidden)check()},180000)})();
+</script>
 <title>人当てピンポン</title>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -180,8 +202,8 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
 <div class="screen dialog" id="pause" hidden><div class="card"><h2>一時停止</h2><p>パソコンは矢印キーかWASDで移動、クリックで返球、ドラッグでスマッシュです。</p><div class="acts"><button id="resume">続ける</button><button id="quit">タイトルへ</button></div></div></div>
 <div class="screen dialog" id="over" hidden><h2 id="ovT"></h2><p id="ovS"></p><div class="acts"><button id="again">もう一度</button><button id="toMenu">相手を選ぶ</button><a id="share" target="_blank" rel="noopener">Xで自慢する</a></div></div>
 
-<script src="models.js"></script>
-<script src="textures.js"></script>
+<script src="models.js?v=bd8c233ce2"></script>
+<script src="textures.js?v=3174668a07"></script>
 <script>
 window.addEventListener('error',e=>{if(!window.READY)document.getElementById('loadT').textContent='読み込めませんでした。通信を確認して開き直してください。'},true);
 </script>
@@ -205,7 +227,7 @@ const LEVELS={
   master:{label:'達人',name:'覚醒審判',desc:'真の力に目覚めた審判',hair:'Hair_C',hairC:'#e9ecff',shirt:'#ffffff',trim:'#0c0a14',shorts:'#0c0a14',shoe:'#0c0a14',skin:'#b97f5c',awake:true,flame:true,size:1.08,feint:true,need:'hard',
     time:1.05,move:4.1,delay:.07,whiff:.015,fault:.02,smash:.55,dodge:.03,block:.93,q:.95,aimErr:.07,wide:.70,wander:.85, reach:.60,home:1,slack:.42,win:.28,smashSec:.44,wait:.43,assist:0,assistR:0},
   oni:{label:'鬼',name:'鬼神',desc:'紫の煙とともに現れた怪物',hair:'Hair_C',hairC:'#17101c',shirt:'#1a0f1f',trim:'#d8a53a',shorts:'#ffffff',shoe:'#1a0f1f',skin:'#a81f26',oni:true,flame:true,size:1.14,feint:true,need:'master',
-    time:1.12,move:4.8,delay:.04,whiff:.006,fault:.01,smash:.68,dodge:.03,block:.94,q:.98,aimErr:.05,wide:.72,wander:.9, reach:.60,home:1,slack:.42,win:.27,smashSec:.38,track:70,stray:.10,wait:.43,assist:0,assistR:0}
+    time:1.12,move:4.8,delay:.04,whiff:.006,fault:.01,smash:.68,dodge:0,block:.99,q:.98,aimErr:.05,wide:.72,wander:.9, reach:.60,home:1,slack:.42,win:.27,smashSec:.38,track:70,stray:.01,wait:.43,assist:0,assistR:0}
 };
 const DMG={direct:24,bounce:16,miss:12,out:12};
 const R=.028, G=9.8, TABLE={y:.76,hx:.7625,hz:1.37,net:.9125,nx:.915}, COURT={x:3.5,z:5.2};
@@ -726,7 +748,7 @@ function release(e){if(e.pointerId===stick.id){if(phase==='serve'&&e.type==='poi
 el.addEventListener('pointerup',release);el.addEventListener('pointercancel',release);el.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys[e.code]=1;if(!e.repeat&&/^(Space|Enter)$/.test(e.code)&&phase==='serve')doSwing(0,-1,.8);if(/Arrow|Space/.test(e.code)&&!demo)e.preventDefault();if(e.code==='Escape'&&!demo)setPause(!paused)});addEventListener('keyup',e=>{keys[e.code]=0});
 function setPause(p){if(demo||phase==='done')return;paused=p;$('pause').hidden=!p;for(const k in keys)keys[k]=0}
-$('pauseB').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('again').onclick=()=>begin(lastLevel);$('quit').onclick=$('toMenu').onclick=()=>{menuButtons();begin(null)};
+$('pauseB').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('again').onclick=()=>{window.playing=()=>false;if(!window.applyUpdate()){window.playing=()=>!demo;begin(lastLevel)}};$('quit').onclick=$('toMenu').onclick=()=>{menuButtons();begin(null);window.applyUpdate()};window.playing=()=>!demo;
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});addEventListener('resize',resize);
 
 /* ========== 毎コマの処理 ========== */
