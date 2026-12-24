@@ -533,8 +533,8 @@ function flashNote(t){note(t);noteT=.7}
 function warn(on){warned=on;$('warn').classList.toggle('on',on);if(on){note('よけろ！ または打ち返せ！');snd.alarm()}else if($('note').textContent.startsWith('よけろ'))note('')}
 function pop(s,d){const e=document.createElement('div');e.className='pop';e.textContent='-'+d;const p=new V3(s.f.x,1.75,s.f.z).project(camera);e.style.left=clamp((p.x+1)/2*W,40,W-40)+'px';e.style.top=clamp((1-p.y)/2*H,110,H-60)+'px';$('pops').append(e);setTimeout(()=>e.remove(),1000)}
 const load=k=>{try{return JSON.parse(localStorage[k]||'{}')||{}}catch{return{}}};
-const ALL_OPEN=true; // 今だけ全難易度を解放中。falseに戻すと、前の相手に勝つと解放される
-const beaten={},locked=L=>!ALL_OPEN&&!!L.need&&!beaten[L.need]&&!load('hitoate-best')[L.need]; // 勝った記録がある相手の次だけ解放
+const OPEN_NOW=['達人']; // 今だけ最初から遊べる難易度。空にすると、前の相手に勝つと解放される
+const beaten={},locked=L=>!OPEN_NOW.includes(L.label)&&!!L.need&&!beaten[L.need]&&!load('hitoate-best')[L.need]; // 勝った記録がある相手の次だけ解放
 function finish(){ // 自己ベスト(残り体力。同じなら速いほう)はタイトルのカードに出す
   phase='done';const w=foe.hp<=0,hp=me.hp,time=Math.floor(stats.time),all=load('hitoate-best'),old=all[lastLevel],shut=Object.values(LEVELS).filter(locked);if(w)beaten[lastLevel]=true;const opened=shut.filter(L=>!locked(L));
   if(w&&(!old||hp>old.hp||(hp===old.hp&&time<old.time))){all[lastLevel]={hp,time};try{localStorage['hitoate-best']=JSON.stringify(all)}catch{}}
