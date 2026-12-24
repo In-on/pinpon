@@ -65,6 +65,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #swipe{position:absolute;right:26px;bottom:34px;width:150px;text-align:center;font-size:14px;line-height:1.35;text-shadow:0 1px 4px #000;transition:opacity .4s}
 #hud.cut #base,#hud.cut #swipe{opacity:0}
 #swipe svg{width:60px;display:block;margin:0 auto 4px}
+.lefty #swipe{right:auto;left:26px}
 #trail{position:absolute;inset:0;width:100%;height:100%}
 
 /* タイトル・結果: 卓球台を上から見た青い面と白線、オレンジの球 */
@@ -104,6 +105,14 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
 .acts button{min-height:52px;padding:0 8px;border-radius:4px;background:var(--ball);color:#1d0d02;font:400 17px var(--disp)}
 .acts button+button{background:var(--line);color:#10203f}
 .acts button:active{transform:translateY(2px)}
+/* 設定 */
+#setB{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;z-index:2;display:flex;align-items:center;gap:7px;min-height:46px;padding:0 15px 0 11px;border-radius:4px;background:var(--line);color:#10203f;font:400 16px var(--disp);box-shadow:0 4px 14px #0007}
+#setB svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}#setB circle{fill:var(--ball);stroke:none}
+#setB:active{transform:translateY(2px)}
+#demoP{display:block;width:100%;max-width:300px;margin:14px auto 0}
+#demoP text{font:900 13px "Zen Kaku Gothic New","Hiragino Sans",sans-serif;fill:#fff;text-anchor:middle}
+#gS,#gR{transition:transform .28s cubic-bezier(.3,.8,.4,1)}.lefty #gS{transform:translateX(168px)}.lefty #gR{transform:translateX(-168px)}
+#set .acts{grid-template-columns:1.7fr 1fr}
 /* 結果 */
 #over{justify-content:flex-end;text-align:center;padding:18px 18px 7vh;background:linear-gradient(0deg,#24101af5 0 22%,#24101a00 52%)}
 #over h2{font-size:clamp(40px,12vmin,84px);line-height:1.1;margin:0 0 6px}
@@ -148,6 +157,7 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
   <div id="pops"></div>
 </div>
 <div class="screen" id="menu">
+  <button id="setB"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 9h24M3 21h24"/><circle cx="20" cy="9" r="5"/><circle cx="10" cy="21" r="5"/></svg>設定</button>
   <div class="top"><h1 aria-label="人当てピンポン"><span class="a">人当て<i class="pp"></i></span><span>ピンポン</span></h1></div>
   <div class="table">
     <div id="load"><i></i></div>
@@ -155,13 +165,18 @@ h1 .a{font-size:.62em;letter-spacing:0;display:flex;align-items:center;gap:.25em
     <p class="lead">体力を多く残して勝て。相手を選んで試合開始。</p>
     <div class="lv" id="lv" hidden></div>
     <ul id="how">
-      <li><svg viewBox="0 0 30 30"><path d="M3 15h15M12 8l7 7-7 7"/><circle class="o" cx="25" cy="15" r="4"/></svg><div><b>近づいて打つ</b>左スティックで球の近くへ。遠いと当たらない</div></li>
+      <li><svg viewBox="0 0 30 30"><path d="M3 15h15M12 8l7 7-7 7"/><circle class="o" cx="25" cy="15" r="4"/></svg><div><b>近づいて打つ</b><span class="side">左</span>スティックで球の近くへ。遠いと当たらない</div></li>
       <li><svg viewBox="0 0 30 30"><path d="M5 26C7 17 12 11 21 7M13 5l9 1-3 9"/><circle class="o" cx="6" cy="25" r="4"/></svg><div><b>タップとスライド</b>タップは必ず入る。スライドはその方向へスマッシュ</div></li>
       <li><svg viewBox="0 0 30 30"><path d="M3 9h15v17H3zM10.5 9v17"/><circle class="o" cx="25" cy="6" r="4"/></svg><div><b>アウトで体力マイナス</b>球がコートから出ると自分の体力が減る</div></li>
       <li><svg viewBox="0 0 30 30"><circle cx="19" cy="7" r="4"/><path d="M11 27v-6c0-5 3-8 8-8s8 3 8 8v6"/><circle class="o" cx="6" cy="17" r="4"/></svg><div><b>敵に当てて削る</b>体に当てると相手の体力が大きく減る</div></li>
     </ul>
   </div>
 </div>
+<div class="screen dialog" id="set" hidden><div class="card"><h2>設定</h2>
+  <svg id="demoP" viewBox="0 0 300 150" aria-hidden="true"><rect x="3" y="3" width="294" height="144" rx="16" fill="#0b2350" stroke="#f6f3ea" stroke-width="4"/><path d="M122 46h56l22 72H100z" fill="#1b57b5" stroke="#f6f3ea" stroke-width="2.5"/><path d="M108 76h84" stroke="#f6f3ea" stroke-width="4"/>
+    <g id="gS"><circle cx="66" cy="76" r="27" fill="#fff2" stroke="#fff" stroke-width="3"/><circle cx="66" cy="76" r="12" fill="#fff"/><text x="66" y="128">移動</text></g>
+    <g id="gR"><path d="M216 98C220 80 230 68 250 54M250 54l-16 1M250 54l-4 15" fill="none" stroke="#ff7a2f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="234" y="128">ラケット</text></g></svg>
+  <p id="setT" role="status"></p><div class="acts"><button id="swap">左右を入れ替える</button><button id="setX">閉じる</button></div></div></div>
 <div class="screen dialog" id="pause" hidden><div class="card"><h2>一時停止</h2><p>パソコンは矢印キーかWASDで移動、クリックで返球、ドラッグでスマッシュです。</p><div class="acts"><button id="resume">続ける</button><button id="quit">タイトルへ</button></div></div></div>
 <div class="screen dialog" id="over" hidden><h2 id="ovT"></h2><p id="ovS"></p><div class="acts"><button id="again">もう一度</button><button id="toMenu">相手を選ぶ</button><a id="share" target="_blank" rel="noopener">Xで自慢する</a></div></div>
 
@@ -685,10 +700,16 @@ function buildHall(g){
 
 /* ========== 入力 ========== */
 const stick={id:null,x:0,y:0,bx:0,by:0},keys={},swp={id:null,pts:[]},base=$('base'),knob=$('knob'),line=$('trail').firstElementChild;
-function placeStick(){if(stick.id===null){stick.bx=Math.min(96,W*.22);stick.by=H-96}base.style.left=stick.bx+'px';base.style.top=stick.by+'px'}
+let lefty=false;try{lefty=localStorage['hitoate-lefty']==='1'}catch{}
+function setSide(on){ // 左利き用: 移動スティックを右、ラケットの操作を左にする。次に開いたときも覚えておく
+  lefty=on;document.body.classList.toggle('lefty',on);for(const e of document.querySelectorAll('.side'))e.textContent=on?'右':'左';
+  $('setT').textContent=on?'移動は右、ラケットは左（左利き向け）':'移動は左、ラケットは右（右利き向け）';placeStick()}
+$('setB').onclick=()=>{$('set').hidden=false};$('setX').onclick=()=>{$('set').hidden=true};
+$('swap').onclick=()=>{setSide(!lefty);try{localStorage['hitoate-lefty']=lefty?'1':'0'}catch{}};
+function placeStick(){if(stick.id===null){const x=Math.min(96,W*.22);stick.bx=lefty?W-x:x;stick.by=H-96}base.style.left=stick.bx+'px';base.style.top=stick.by+'px'}
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{if(demo||paused)return;e.preventDefault();snd.on();try{el.setPointerCapture(e.pointerId)}catch{}
-  if(e.pointerType!=='mouse'&&e.clientX<W*.45){if(stick.id!==null)return;stick.id=e.pointerId;stick.t=performance.now();stick.x0=e.clientX;stick.y0=e.clientY;stick.bx=clamp(e.clientX,66,W*.45);stick.by=clamp(e.clientY,120,H-66);placeStick();moveStick(e)}
+  if(e.pointerType!=='mouse'&&(lefty?e.clientX>W*.55:e.clientX<W*.45)){if(stick.id!==null)return;stick.id=e.pointerId;stick.t=performance.now();stick.x0=e.clientX;stick.y0=e.clientY;stick.bx=lefty?clamp(e.clientX,W*.55,W-66):clamp(e.clientX,66,W*.45);stick.by=clamp(e.clientY,120,H-66);placeStick();moveStick(e)}
   else if(swp.id===null){swp.id=e.pointerId;swp.done=false;swp.sw=null;swp.pts=[[e.clientX,e.clientY,performance.now()]]}});
 function moveStick(e){let x=(e.clientX-stick.bx)/50,y=(e.clientY-stick.by)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;knob.style.transform=`translate(${x*42}px,${y*42}px)`}
 function fire(end){const p=swp.pts,b=p[p.length-1];let a=p[0];for(const q of p)if(b[2]-q[2]<=110){a=q;break}
@@ -740,7 +761,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.04,(t-last)/10
   G0={player:g.getObjectByName('Player'),racket:g.getObjectByName('Racket')};G0.player.removeFromParent();G0.racket.removeFromParent();
   unwrap(G0.player,(x,y,z)=>[(x+z)*18,y*18]);unwrap(G0.racket,(x,y,z)=>[.0078+x*.08,y*.6]);G0.racket.traverse(o=>{if(o.isMesh)surface(o.material)});
   buildHall(g);me=mkSide(new Fighter(G0.player,G0.racket,{hair:'Hair_A',hairC:'#20151a',band:true,shirt:'#1fb3a6',trim:'#fff6ea',shorts:'#15323a',skin:'#e0aa84'},-1),1);scene.add(me.f.root);
-  buildKO();renderer.compile(scene,camera);clearKO();resize();menuButtons();begin(null);$('load').hidden=$('loadT').hidden=true;$('lv').hidden=false;window.READY=true;
+  buildKO();renderer.compile(scene,camera);clearKO();resize();setSide(lefty);menuButtons();begin(null);$('load').hidden=$('loadT').hidden=true;$('lv').hidden=false;window.READY=true;
   window.GAME={update,view,effects,begin,doSwing,setBot:L=>{me.ai=L&&LEVELS[L]},setPaused:p=>paused=p,get s(){return{phase,me,foe,ball,rally,server,stats,level,swing,intro}},renderer,scene,camera};
   requestAnimationFrame(frame)
 })().catch(e=>{console.error(e);$('loadT').textContent='体育館を読み込めませんでした。ページを開き直してください。'});
